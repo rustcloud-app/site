@@ -1520,11 +1520,34 @@ h3 {
   .hero-copy,
   .dock-card,
   .dock-copy,
+  .dock-stage,
+  .split-dock,
   .repo-featured,
   .repo-row,
   .support-card {
     max-width: 100%;
     min-width: 0;
+  }
+
+  .dock-card {
+    padding: 16px;
+  }
+
+  .wave-bars {
+    gap: 2px;
+  }
+
+  .wave-bar {
+    min-width: 1.5px;
+  }
+
+  .segmented {
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .seg-thumb {
+    width: calc((100% - 8px) / 3);
   }
 
   .site-nav {

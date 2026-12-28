@@ -72,7 +72,7 @@
           }
         }
       },
-      { threshold: 0.16, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.06, rootMargin: "0px" }
     );
     revealTargets.forEach((el) => io.observe(el));
   }
@@ -192,7 +192,7 @@
 
   function setMode(mode, idx) {
     waveMode = mode;
-    if (segThumb) segThumb.style.transform = `translateX(${idx * 88}px)`;
+    if (segThumb) segThumb.style.transform = `translateX(${idx * 100}%)`;
     document.querySelectorAll(".seg-btn").forEach((btn, bi) => {
       const active = bi === idx;
       btn.classList.toggle("is-active", active);
