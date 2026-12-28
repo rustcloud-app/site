@@ -124,9 +124,6 @@
   let fftPhase = 0;
 
   const waveBarsEl = document.getElementById("waveBars");
-  const waveLineWrap = document.getElementById("waveLineWrap");
-  const waveLineBg = document.getElementById("waveLineBg");
-  const waveLineFg = document.getElementById("waveLineFg");
   const waveScrub = document.getElementById("waveScrub");
   const wavePlayhead = document.getElementById("wavePlayhead");
   const timeCur = document.getElementById("timeCur");
@@ -157,26 +154,17 @@
     if (waveScrub) waveScrub.setAttribute("aria-valuenow", String(Math.round(currentSec)));
 
     const playedCount = Math.floor(frac * BASE_BARS.length);
-    if (waveMode === "line") {
-      if (waveBarsEl) waveBarsEl.style.display = "none";
-      if (waveLineWrap) waveLineWrap.hidden = false;
-      const pts = BASE_BARS.map((v, i) => {
-        const x = (i / (BASE_BARS.length - 1)) * 600;
-        const wob = playing && !reducedMotion ? Math.sin(fftPhase * 2.4 + i * 0.35) * 4 : 0;
-        const y = 42 - (v / 100) * 32 + wob;
-        return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-      });
-      const splitIdx = Math.max(1, Math.min(BASE_BARS.length - 1, playedCount));
-      if (waveLineBg) waveLineBg.setAttribute("d", pts.join(" "));
-      if (waveLineFg) waveLineFg.setAttribute("d", pts.slice(0, splitIdx + 1).join(" "));
-      return;
-    }
-
-    if (waveBarsEl) waveBarsEl.style.display = "flex";
-    if (waveLineWrap) waveLineWrap.hidden = true;
     barEls.forEach((b, i) => {
+      const amp = BASE_BARS[i] / 100;
       let h = BASE_BARS[i];
-      if (waveMode === "fft") {
+      if (waveMode === "line") {
+        // Exact RustCloud WaveformStyle::Line formula: low-profile rounded vertical bars.
+        const shaped = 0.1 + amp * 0.14;
+        const micro = playing && !reducedMotion && Math.abs(i - playedCount) < 5
+          ? 0.04 * (1 - Math.abs(i - playedCount) / 5) * Math.sin(fftPhase * 4.2 + i * 0.7)
+          : 0;
+        h = Math.max(4, Math.min(28, (shaped + micro) * 65));
+      } else if (waveMode === "fft") {
         const bassCurve = 1.15 - (i / BASE_BARS.length) * 0.55;
         const wave = playing && !reducedMotion ? 0.55 + 0.45 * Math.sin(fftPhase * 3.1 + i * 0.42) : 0.72;
         h = Math.max(12, Math.min(98, BASE_BARS[i] * bassCurve * wave + 14));
@@ -260,34 +248,53 @@
     });
   }
 
-  // Sticky Scrollytelling stage switcher
+  // Sticky Scrollytelling stage switcher driven by smooth scroll progress inside #tour
   const stageTabs = Array.from(document.querySelectorAll(".stage-tab"));
   const stagePanels = Array.from(document.querySelectorAll(".stage-panel"));
   const storySteps = Array.from(document.querySelectorAll(".story-step"));
+  const scrollyWrap = document.getElementById("scrollyWrap");
+  const scrollyRailFill = document.getElementById("scrollyRailFill");
+  let activeStageName = "home";
 
   function activateStage(name) {
+    if (name === activeStageName) return;
+    activeStageName = name;
     stageTabs.forEach((t) => t.classList.toggle("is-active", t.dataset.stage === name));
     stagePanels.forEach((p) => p.classList.toggle("is-active", p.dataset.panel === name));
     storySteps.forEach((s) => s.classList.toggle("is-active", s.dataset.stage === name));
   }
 
   stageTabs.forEach((t) => {
-    t.addEventListener("click", () => activateStage(t.dataset.stage));
+    t.addEventListener("click", () => {
+      const target = storySteps.find((s) => s.dataset.stage === t.dataset.stage);
+      activateStage(t.dataset.stage);
+      if (target && window.innerWidth > 1020) {
+        target.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+      }
+    });
   });
 
-  if ("IntersectionObserver" in window) {
-    const sIo = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            activateStage(entry.target.dataset.stage);
-          }
-        }
-      },
-      { rootMargin: "-38% 0px -46% 0px", threshold: 0 }
-    );
-    storySteps.forEach((step) => sIo.observe(step));
+  function updateScrolly() {
+    if (!scrollyWrap || window.innerWidth <= 1020) return;
+    const rect = scrollyWrap.getBoundingClientRect();
+    const scrollable = Math.max(1, rect.height - window.innerHeight * 0.72);
+    const prog = Math.max(0, Math.min(1, (-rect.top + window.innerHeight * 0.14) / scrollable));
+    if (scrollyRailFill) {
+      scrollyRailFill.style.transform = `scaleY(${Math.max(0.06, prog).toFixed(3)})`;
+    }
+    const idx = prog < 0.34 ? 0 : prog < 0.68 ? 1 : 2;
+    const names = ["home", "now", "karaoke"];
+    activateStage(names[idx]);
   }
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      window.requestAnimationFrame(updateScrolly);
+    },
+    { passive: true }
+  );
+  updateScrolly();
 
   // Live Lyrics word-pill animation
   const words = ["И", "любить", "здесь", "некого,", "и", "свежее", "дерьмо"];

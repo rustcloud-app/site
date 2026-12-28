@@ -600,47 +600,65 @@ h3 {
 .scrolly-wrap {
   display: grid;
   grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
-  gap: 56px;
+  gap: 64px;
   align-items: start;
 }
 
 .scrolly-steps {
+  position: relative;
   display: flex;
   flex-direction: column;
+  padding-left: 26px;
+}
+
+.scrolly-rail {
+  position: absolute;
+  left: 0;
+  top: 12vh;
+  bottom: 12vh;
+  width: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.scrolly-rail-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 50% 0;
+  transform: scaleY(0.08);
+  transition: transform 140ms linear;
 }
 
 .story-step {
   position: relative;
-  padding: 56px 0 56px 22px;
-  min-height: 360px;
+  padding: 40px 0;
+  min-height: 68vh;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  opacity: 0.42;
-  transition: opacity 320ms ease;
+  opacity: 0.34;
+  transform: translate3d(0, 10px, 0);
+  transition: opacity 420ms var(--ease-out-expo), transform 420ms var(--ease-out-expo);
 }
 
 .story-step.is-active {
   opacity: 1;
+  transform: translate3d(0, 0, 0);
 }
 
-.step-bar {
-  position: absolute;
-  left: 0;
-  top: 64px;
-  bottom: 64px;
-  width: 2px;
-  border-radius: 1px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.story-step.is-active .step-bar {
-  background: var(--accent);
+.step-kicker {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--accent);
+  margin-bottom: 10px;
 }
 
 .scrolly-stage-col {
   position: sticky;
-  top: 108px;
+  top: max(92px, calc(50vh - 235px));
+  padding-bottom: 24px;
 }
 
 .sticky-stage {
@@ -705,9 +723,9 @@ h3 {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transform: translate3d(0, 14px, 0) scale(0.99);
+  transform: translate3d(0, 22px, 0) scale(0.975);
   pointer-events: none;
-  transition: opacity 380ms var(--ease-out-expo), transform 380ms var(--ease-out-expo);
+  transition: opacity 520ms var(--ease-out-expo), transform 520ms var(--ease-out-expo);
 }
 
 .stage-panel.is-active {
@@ -1459,14 +1477,19 @@ h3 {
     order: -1;
   }
 
-  .story-step {
-    min-height: auto;
-    padding: 20px 0 20px 18px;
+  .scrolly-steps {
+    padding-left: 0;
   }
 
-  .step-bar {
-    top: 22px;
-    bottom: 22px;
+  .scrolly-rail {
+    display: none;
+  }
+
+  .story-step {
+    min-height: auto;
+    padding: 20px 0;
+    opacity: 0.6;
+    transform: none;
   }
 
   .np-top {
