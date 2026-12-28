@@ -3,50 +3,561 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RustCloud</title>
+    <title>RustCloud — SoundCloud для Windows на Rust</title>
     <meta
       name="description"
-      content="Десктопный клиент SoundCloud для Windows на Rust с интерфейсом Rune."
+      content="Нативный клиент SoundCloud для Windows на Rust с GPU-интерфейсом Rune, потоковым звуком cpal, локальной библиотекой SQLite и Live Lyrics."
     />
+    <meta name="theme-color" content="#080808" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <style>
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        width: 100%;
-        height: 100%;
-        background: #080808;
-        color: #fafafa;
-        overflow: hidden;
-        font-family: Inter, system-ui, sans-serif;
-      }
-      #boot {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #808080;
-        font-size: 13px;
-        pointer-events: none;
-      }
-    </style>
+    <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div id="boot">Загрузка RustCloud…</div>
-    <script type="module">
-      import init from "./rustcloud_site.js";
-      init()
-        .then(() => {
-          const el = document.getElementById("boot");
-          if (el) el.remove();
-        })
-        .catch((err) => {
-          const el = document.getElementById("boot");
-          if (el) el.textContent = "Не удалось загрузить WebAssembly: " + err;
-          console.error(err);
-        });
-    </script>
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <header class="site-header" id="header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="RustCloud">
+          <svg class="brand-logo" viewBox="27.43 26.5 1043 1043" aria-hidden="true">
+            <path
+              d="M684.01 292.5C687.89 306.5 691.76 320.5 695.63 334.5C701.4 337.44 708.17 338.83 714.21 341.36C720.73 344.09 726.88 347.9 733.5 350.28C746.17 342.97 758.83 335.66 771.5 328.35C783.29 340.07 795.08 351.78 806.86 363.5C804.91 371.5 795.22 383.67 790.68 391.22C789.07 393.9 785.82 397.58 785.3 400.69C784.69 404.42 788.62 409.07 790.25 412.26C792.45 416.54 794.44 420.95 796.03 425.5C797.75 430.46 798.74 436.05 801.5 440.5C815.46 443.98 829.42 447.46 843.37 450.94C843.37 465.12 843.37 479.31 843.37 493.5C853.8 496.19 865.01 495.59 876.01 498.5C909.7 507.41 940.41 527.11 961.35 555.17C1014.77 626.74 997.11 731.72 920.72 779.22C911.67 784.85 902.44 790.24 892.36 793.81C859.67 805.41 831.45 803.23 797.5 803.3C753.5 803.39 709.5 803.28 665.5 803.33C569.17 803.42 472.83 803.05 376.5 803.3C343.5 803.38 310.5 803.33 277.5 803.3C259.2 803.28 240.78 803.93 222.5 803.13C138.52 799.45 83.09 713.42 109.24 634.67C119.25 604.51 141.81 578.31 169.6 563.07C180.79 556.93 192.87 553.51 205.08 550.17C205.08 541.68 205.08 533.18 205.08 524.69C215.89 521.91 226.69 519.13 237.5 516.35C239.67 512.05 240.49 507.21 242.28 502.73C244.49 497.17 247.66 492.01 249.94 486.5C244.42 476.83 238.89 467.17 233.36 457.5C235 453.72 238.63 450.95 241.54 448.04C247.36 442.23 253.26 434.37 260.5 430.38C270.17 435.98 279.83 441.58 289.5 447.19C299.17 443.13 308.83 439.06 318.5 435C321.5 424.15 324.5 413.3 327.5 402.46C340.17 402.46 352.83 402.46 365.5 402.46C368.26 413.14 371.02 423.82 373.78 434.5C383.69 438.7 393.59 442.89 403.5 447.09C413.17 441.5 422.83 435.91 432.5 430.32C439.19 434.38 444.84 441.61 450.22 447.27C453.34 450.55 456.99 453.53 459.16 457.5C453.68 467.17 448.2 476.83 442.72 486.5C444.86 491.94 447.99 496.95 450.16 502.39C451.78 506.46 452.67 510.84 454.5 514.78C461.45 507.2 465.67 503.57 475.31 499.5C475.31 483.5 475.31 467.5 475.31 451.5C486.82 444.4 505.63 446.31 517.5 439.87C520.26 432.87 522.17 425.59 525.15 418.63C527.64 412.83 531.11 407.38 533.31 401.5C526.21 388.83 519.11 376.17 512 363.5C517.8 355.04 526.34 348.29 533.5 341.01C537.71 336.73 542.16 331.25 547.5 328.45C560.17 335.71 572.83 342.96 585.5 350.22C592.45 347.19 599.03 343.33 606.1 340.58C611.62 338.43 617.9 337.27 623.09 334.5C626.79 320.5 630.49 306.5 634.19 292.5C642.67 290.59 652.78 291.61 661.5 291.66C668.79 291.7 676.91 290.99 684.01 292.5ZM654.66 410.44C646.44 411.02 638.77 413.25 631.36 416.82C623.11 420.8 615.51 426.05 609.58 433.09C579.81 468.46 594.74 519.97 636.56 536.91C645.26 540.44 655.2 541.52 664.5 540.8C701.95 537.92 730.13 501.37 723.84 464.53C719.88 441.29 703.52 423.1 682.05 414.47C673.37 410.99 663.96 409.78 654.66 410.44ZM337.67 494.36C331.19 495.39 325.4 497.91 319.87 501.38C283.23 524.44 290.63 581.09 332.81 592.6C339.62 594.45 346.53 594.95 353.5 593.89C372.6 590.99 389.25 577.09 394.67 558.27C402.21 532.05 386.57 501.77 359.38 495.27C352.39 493.6 344.77 493.22 337.67 494.36ZM506.73 580.42C487.35 582.83 489.96 603.43 489.97 617.5C489.99 654.17 490.06 690.83 489.97 727.5C489.96 733.05 489.32 738.97 490.15 744.47C491.53 753.7 500.35 760.47 509.5 760.17C529.73 759.52 528.26 739.89 528.22 725.5C528.11 688.17 528.2 650.83 528.16 613.5C528.15 607.45 529.07 600.59 527.71 594.66C525.67 585.77 515.52 579.32 506.73 580.42ZM658.61 600.27C642.15 603.38 643.72 621.88 643.64 634.5C643.43 666.49 643.68 698.51 643.79 730.5C643.84 744.87 644.41 760.5 663.5 759.92C682.47 759.35 682.06 742.57 682.08 728.5C682.14 702.5 682.19 676.5 681.99 650.5C681.9 639.38 683.44 626.43 681.76 615.55C680.13 604.91 668.76 598.35 658.61 600.27ZM429.75 638.44C420.96 639.35 414.21 646.85 413.3 655.53C411.54 672.47 413.07 692.27 413.1 709.5C413.11 719.86 411.68 734.62 413.29 744.44C414.8 753.7 423.41 760.08 432.5 759.94C441.58 759.79 449.4 753.61 450.84 744.47C451.71 738.96 451.25 733.07 451.32 727.5C451.48 714.5 451.28 701.5 451.27 688.5C451.26 677.8 452.97 662.75 450.72 652.61C448.62 643.13 439.09 637.47 429.75 638.44ZM583.61 638.38C575.42 639.18 568.1 646.34 567.02 654.5C566.37 659.4 566.8 664.56 566.79 669.5C566.76 680.17 566.81 690.83 566.82 701.5C566.82 711.5 566.69 721.5 566.81 731.5C566.87 735.77 566.54 740.24 567.2 744.47C568.63 753.69 577.36 760.39 586.5 760.05C595.5 759.72 603.31 753.49 604.75 744.44C605.47 739.89 605.08 735.1 605.12 730.5C605.19 720.5 605.11 710.5 605.12 700.5C605.13 689.5 605.25 678.5 605.13 667.5C605.07 662.95 605.43 658.21 604.64 653.72C602.87 643.79 593.44 637.42 583.61 638.38ZM734.79 658.39C727.45 660.11 722.07 666.09 720.96 673.5C718.93 687.01 720.51 706.42 720.53 720.5C720.55 728.66 719.04 738.38 721.26 746.3C723.69 754.98 732.68 760.71 741.5 760.06C749.12 759.49 755.9 753.79 758.09 746.51C760.12 739.75 758.91 731.49 758.95 724.5C759 712.83 758.98 701.17 758.92 689.5C758.89 683.36 759.69 676.5 757.87 670.56C754.92 660.88 744.24 656.18 734.79 658.39ZM350.59 677.26C344.53 678.68 339.16 683.78 337.24 689.68C335.22 695.85 336.21 703.09 336.12 709.5C336.03 716.17 336.12 722.83 336.15 729.5C336.16 734.32 335.63 739.43 336.44 744.2C338.15 754.19 347.59 760.97 357.5 759.99C363.84 759.37 370.14 755.17 372.77 749.28C375.66 742.8 374.46 734.54 374.49 727.64C374.53 717.64 375.88 698.87 373.46 690.09C370.73 680.19 360.38 674.97 350.59 677.26Z"
+              fill="#FF5500"
+              fill-rule="evenodd"
+            />
+          </svg>
+          <span>RustCloud</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Навигация">
+          <a href="#dock">Плеер</a>
+          <a href="#tour">Обзор</a>
+          <a href="#lyrics">Тексты</a>
+          <a href="#audio">Архитектура</a>
+          <a href="#repos">Репозитории</a>
+          <a href="#support">Поддержать</a>
+        </nav>
+
+        <div class="header-actions">
+          <a class="btn btn-primary btn-sm" href="https://github.com/rustcloud-app/RustCloud/releases/latest">
+            Скачать v0.1.1
+          </a>
+          <button class="menu-toggle" id="menuToggle" type="button" aria-label="Открыть меню" aria-expanded="false">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+              <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-drawer" id="mobileDrawer" hidden>
+        <a href="#dock">Плеер</a>
+        <a href="#tour">Обзор</a>
+        <a href="#lyrics">Тексты</a>
+        <a href="#audio">Архитектура</a>
+        <a href="#repos">Репозитории</a>
+        <a href="#support">Поддержать</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- 1. Hero -->
+      <section class="hero">
+        <div class="hero-glow parallax-layer" data-speed="0.09" aria-hidden="true"></div>
+        <div class="container">
+          <div class="hero-copy reveal">
+            <h1>SoundCloud для Windows<br />без браузера.</h1>
+            <p class="lead">
+              Нативный клиент на Rust с GPU-интерфейсом Rune, потоковым звуком cpal,
+              локальной библиотекой SQLite и Live Lyrics.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="https://github.com/rustcloud-app/RustCloud/releases/latest">
+                Скачать для Windows
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/rustcloud-app/RustCloud">
+                Исходный код
+              </a>
+              <span class="meta-line mono">Windows x64 &middot; v0.1.1 &middot; 25 МБ zip &middot; MIT</span>
+            </div>
+          </div>
+
+          <div class="hero-frame parallax-layer" data-speed="0.04">
+            <div class="window-shell reveal reveal-delay-1">
+              <img
+                src="./assets/home.png"
+                alt="Главный экран клиента RustCloud для Windows"
+                width="1440"
+                height="900"
+                loading="eager"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Interactive floating dock -->
+      <section class="band band-alt" id="dock">
+        <div class="container split-dock">
+          <div class="dock-copy reveal">
+            <h2>Живая волна прямо<br />в плавающем доке</h2>
+            <p class="body-text">
+              Три режима визуализации работают в реальном времени без лишней нагрузки.
+              В Eco-режиме и при сворачивании в трей анимация и FFT полностью останавливаются.
+            </p>
+            <div class="segmented" role="tablist" aria-label="Режим волны">
+              <span class="seg-thumb" id="segThumb" aria-hidden="true"></span>
+              <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-mode="pulse">Пульс</button>
+              <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="fft">FFT</button>
+              <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="line">Линия</button>
+            </div>
+          </div>
+
+          <div class="dock-stage parallax-layer" data-speed="-0.03">
+            <div class="dock-card reveal reveal-delay-1">
+              <div class="dock-top">
+                <div class="dock-track">
+                  <div class="dock-cover" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="26" height="26">
+                      <circle cx="12" cy="12" r="8.5" stroke="#FF7A33" stroke-width="1.2" opacity="0.55" fill="none" />
+                      <circle cx="12" cy="12" r="4.5" stroke="#FF7A33" stroke-width="1.2" fill="none" />
+                      <circle cx="12" cy="12" r="1.8" fill="#FF5500" />
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="dock-title">Midnight Signal (Edit)</div>
+                    <div class="dock-artist">kaito.fm</div>
+                  </div>
+                </div>
+                <button class="play-circle" id="dockPlayBtn" type="button" aria-label="Воспроизвести или пауза">
+                  <svg id="dockPlayIcon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <rect x="4" y="3.2" width="3" height="9.6" rx="0.8" fill="currentColor" />
+                    <rect x="9" y="3.2" width="3" height="9.6" rx="0.8" fill="currentColor" />
+                  </svg>
+                </button>
+              </div>
+
+              <div
+                class="wave-scrub"
+                id="waveScrub"
+                role="slider"
+                tabindex="0"
+                aria-label="Перемотка трека"
+                aria-valuemin="0"
+                aria-valuemax="258"
+                aria-valuenow="96"
+              >
+                <div class="wave-bars" id="waveBars"></div>
+                <div class="wave-line-svg" id="waveLineWrap" hidden>
+                  <svg viewBox="0 0 600 84" preserveAspectRatio="none" aria-hidden="true">
+                    <path id="waveLineBg" fill="none" stroke="#363636" stroke-width="2" stroke-linecap="round" />
+                    <path id="waveLineFg" fill="none" stroke="#FF5500" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <div class="wave-playhead" id="wavePlayhead" aria-hidden="true"></div>
+              </div>
+
+              <div class="dock-times mono">
+                <span class="time-cur" id="timeCur">01:36</span>
+                <span class="time-hint">Перетащи волну или нажми &larr; / &rarr;</span>
+                <span class="time-dur">04:18</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Sticky Scrollytelling Tour (current Home, current Now Playing, current Live Lyrics) -->
+      <section class="band" id="tour">
+        <div class="container scrolly-wrap">
+          <div class="scrolly-steps">
+            <article class="story-step is-active" data-stage="home">
+              <div class="step-bar" aria-hidden="true"></div>
+              <h2>Лента и рекомендации<br />без браузерного шума</h2>
+              <p class="body-text">
+                Разделы «Продолжить прослушивание», «Собрано для вас» и «Похоже на ваши лайки»
+                подгружаются в фоне с кэшированием обложек и плавным переходом между вкладками.
+              </p>
+            </article>
+
+            <article class="story-step" data-stage="now">
+              <div class="step-bar" aria-hidden="true"></div>
+              <h2>Актуальный экран<br />«Сейчас играет»</h2>
+              <p class="body-text">
+                Квадратная обложка, счётчики прослушиваний и лайков, ряд действий
+                (лайк, дизлайк, репост, плейлист, офлайн, ссылка с таймкодом) и компактный Live Lyrics
+                справа от названия. Под полной волной раскрывается полоса комментариев по таймкодам.
+              </p>
+            </article>
+
+            <article class="story-step" data-stage="karaoke">
+              <div class="step-bar" aria-hidden="true"></div>
+              <h2>Live Lyrics с пилюлей<br />текущего слова</h2>
+              <p class="body-text">
+                Пройденные слова остаются белыми, активное слово выделяется цветом #FF5500
+                внутри мягкой скруглённой пилюли без подчёркивания, будущие строки приглушены.
+              </p>
+            </article>
+          </div>
+
+          <div class="scrolly-stage-col">
+            <div class="sticky-stage" id="stickyStage">
+              <div class="stage-chrome">
+                <span class="chrome-ver mono">v0.1.1</span>
+                <div class="chrome-dots" aria-hidden="true">
+                  <button class="stage-tab is-active" type="button" data-stage="home">Главная</button>
+                  <button class="stage-tab" type="button" data-stage="now">Сейчас играет</button>
+                  <button class="stage-tab" type="button" data-stage="karaoke">Караоке</button>
+                </div>
+              </div>
+
+              <div class="stage-viewport">
+                <!-- Panel 1: Home -->
+                <div class="stage-panel is-active" data-panel="home">
+                  <img src="./assets/home.png" alt="Главная страница RustCloud" />
+                </div>
+
+                <!-- Panel 2: CURRENT "Сейчас играет" (matching screens.rs track_content) -->
+                <div class="stage-panel" data-panel="now">
+                  <div class="np-screen">
+                    <div class="np-glow" aria-hidden="true"></div>
+                    <div class="np-top">
+                      <div class="np-cover" aria-hidden="true">
+                        <svg viewBox="0 0 120 120" width="84" height="84">
+                          <circle cx="60" cy="60" r="46" stroke="#FF7A33" stroke-opacity="0.32" stroke-width="1.2" fill="none" />
+                          <circle cx="60" cy="60" r="28" stroke="#FF7A33" stroke-opacity="0.52" stroke-width="1.2" fill="none" />
+                          <circle cx="60" cy="60" r="8" fill="#FF5500" />
+                        </svg>
+                      </div>
+
+                      <div class="np-meta">
+                        <div class="np-stats-row">
+                          <span class="np-genre">Lo-Fi</span>
+                          <span class="np-counts mono">122.7K просл. &middot; 3.4K лайков</span>
+                        </div>
+                        <div class="np-title">Отражение меня</div>
+                        <div class="np-artist">painsopretty</div>
+                        <div class="np-actions">
+                          <span class="np-play-pill">
+                            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                              <path d="M5 3.6v8.8l7-4.4z" fill="currentColor" />
+                            </svg>
+                            Слушать
+                          </span>
+                          <span class="np-ic is-liked" title="Нравится" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" width="14" height="14">
+                              <path d="M8 13.4s-5-3.2-5-7a2.8 2.8 0 0 1 5-1.7A2.8 2.8 0 0 1 13 6.4c0 3.8-5 7-5 7z" fill="currentColor" />
+                            </svg>
+                          </span>
+                          <span class="np-ic" title="Не нравится" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" width="14" height="14">
+                              <path d="M6 3h5.5a1 1 0 0 1 1 1v4.2a1 1 0 0 1-.4.8L8.6 13l-.9-.6.8-3.4H4.2a1 1 0 0 1-1-1.2l.8-4A1 1 0 0 1 5 3h1z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round" />
+                            </svg>
+                          </span>
+                          <span class="np-ic" title="Репост" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" width="14" height="14">
+                              <path d="M3 6h9.5l-2-2M13 10H3.5l2 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                            </svg>
+                          </span>
+                          <span class="np-ic" title="В плейлист" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" width="14" height="14">
+                              <path d="M2.5 4.5h8M2.5 8h8M2.5 11.5h5M11.5 9.5v4M9.5 11.5h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none" />
+                            </svg>
+                          </span>
+                          <span class="np-ic" title="Офлайн" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" width="14" height="14">
+                              <path d="M8 2.5v7.5m0 0L5.5 7.5M8 10l2.5-2.5M3 11.5v1a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                            </svg>
+                          </span>
+                          <span class="np-ic" title="Поделиться" aria-hidden="true">
+                            <svg viewBox="0 0 16 16" width="14" height="14">
+                              <circle cx="12" cy="3.8" r="1.6" stroke="currentColor" stroke-width="1.3" fill="none" />
+                              <circle cx="4" cy="8" r="1.6" stroke="currentColor" stroke-width="1.3" fill="none" />
+                              <circle cx="12" cy="12.2" r="1.6" stroke="currentColor" stroke-width="1.3" fill="none" />
+                              <path d="m5.6 7.2 4.8-2.6M5.6 8.8l4.8 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                            </svg>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="np-side-lyrics" aria-hidden="true">
+                        <div class="np-ly-dim">Забиваюсь в угол</div>
+                        <div class="np-ly-dim">слепит глаза зарево</div>
+                        <div class="np-ly-active">
+                          <span class="kw-done">И любить</span>
+                          <span class="kw-pill">здесь</span>
+                          <span class="kw-next">некого</span>
+                        </div>
+                        <div class="np-ly-dim">Еле дыша, вступаю</div>
+                      </div>
+                    </div>
+
+                    <div class="np-wave-box">
+                      <div class="np-wave-head mono">
+                        <span class="accent-txt">00:45</span>
+                        <span class="np-mode-chip">Пульс</span>
+                        <span>01:23</span>
+                      </div>
+                      <div class="np-bars" id="npMiniBars" aria-hidden="true"></div>
+                      <div class="np-comment-strip">
+                        <span class="np-c-avatar" aria-hidden="true">M</span>
+                        <span class="np-c-author">mira</span>
+                        <span class="np-c-time mono">00:45</span>
+                        <span class="np-c-text">Сильный переход на припеве</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Panel 3: Karaoke with live animated word pill -->
+                <div class="stage-panel" data-panel="karaoke">
+                  <div class="kr-screen">
+                    <div class="kr-glow" aria-hidden="true"></div>
+                    <div class="kr-top">
+                      <div class="kr-track">
+                        <div class="kr-thumb" aria-hidden="true"></div>
+                        <div>
+                          <div class="kr-t-title">Отражение меня</div>
+                          <div class="kr-t-artist">painsopretty</div>
+                        </div>
+                      </div>
+                      <span class="kr-esc mono">Свернуть &nbsp;Esc</span>
+                    </div>
+                    <div class="kr-body">
+                      <div class="kr-lines" id="stageKaraoke">
+                        <div class="kr-line is-prev">Забиваюсь в угол, слепит глаза зарево</div>
+                        <div class="kr-line is-active" id="activeLyricLine"></div>
+                        <div class="kr-line is-next">Еле дыша, вступаю в тихий транс</div>
+                        <div class="kr-line is-far">Когда во тьме горит свеча, танцую один</div>
+                      </div>
+                      <div class="kr-cover" aria-hidden="true">
+                        <svg viewBox="0 0 120 120" width="90" height="90">
+                          <circle cx="60" cy="60" r="46" stroke="#FF7A33" stroke-opacity="0.35" stroke-width="1.2" fill="none" />
+                          <circle cx="60" cy="60" r="28" stroke="#FF7A33" stroke-opacity="0.55" stroke-width="1.2" fill="none" />
+                          <circle cx="60" cy="60" r="8" fill="#FF5500" />
+                        </svg>
+                      </div>
+                    </div>
+                    <div class="kr-progress" aria-hidden="true">
+                      <div class="kr-progress-fill" id="krProgressFill"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Live Lyrics fallback chain -->
+      <section class="band band-alt" id="lyrics">
+        <div class="container split-lyrics">
+          <div class="reveal">
+            <h2>Live Lyrics и редактор LRC</h2>
+            <p class="body-text">
+              Сначала клиент ищет точный <code>track_id.lrc</code> в базе
+              <code>rustcloud-app/lyrics</code>, затем на <code>lrclib.net</code> и NetEase.
+              Если текста нет, запускается локальное распознавание через GigaAM v3 INT8 (~320 МБ)
+              или whisper.cpp, с опциональным отделением вокала UVR.
+            </p>
+            <p class="body-text small-note">
+              Встроенный редактор LRC поддерживает сдвиг таймкодов, разделение строк, undo/redo,
+              сброс к версии с lrclib.net и кнопку «В базу LRC».
+            </p>
+          </div>
+
+          <div class="pipeline-vertical reveal reveal-delay-1" id="lyricsPipeline">
+            <div class="p-step">
+              <span>SQLite кэш</span>
+              <span class="mono muted">мгновенный повтор</span>
+            </div>
+            <div class="p-conn" aria-hidden="true"></div>
+            <div class="p-step is-accent">
+              <span>rustcloud-app/lyrics</span>
+              <span class="mono accent-txt">точный track_id.lrc</span>
+            </div>
+            <div class="p-conn" aria-hidden="true"></div>
+            <div class="p-step">
+              <span>lrclib.net / NetEase</span>
+              <span class="mono muted">онлайн-поиск</span>
+            </div>
+            <div class="p-conn" aria-hidden="true"></div>
+            <div class="p-step">
+              <span>GigaAM v3 / whisper.cpp</span>
+              <span class="mono muted">офлайн + UVR</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Audio Engine & Benchmarks -->
+      <section class="band" id="audio">
+        <div class="container">
+          <div class="reveal">
+            <h2>Замеры релиза v0.1.1</h2>
+            <p class="body-text">Реальные числа профилирования Windows x64, без маркетинговых оценок.</p>
+          </div>
+
+          <div class="metrics-row reveal reveal-delay-1" id="metricsRow">
+            <div class="metric">
+              <div class="metric-val mono">
+                <span data-count="99">99</span>&ndash;<span data-count="108">108</span> МБ
+              </div>
+              <div class="metric-label">Пиковое ОЗУ при стриминге</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val mono"><span data-count="59">59</span> МБ</div>
+              <div class="metric-label">Портативный rustcloud-app.exe</div>
+            </div>
+            <div class="metric">
+              <div class="metric-val mono"><span data-count="0">0</span> Mutex</div>
+              <div class="metric-label">Lock-free аудиопоток cpal</div>
+            </div>
+          </div>
+
+          <div class="audio-chain" id="audioChain">
+            <div class="a-node">
+              <div class="a-title">HLS-сегменты</div>
+              <div class="a-sub mono">потоковый fetch</div>
+            </div>
+            <div class="a-arrow" aria-hidden="true"></div>
+            <div class="a-node">
+              <div class="a-title">Кольцевой буфер</div>
+              <div class="a-sub mono">64 МБ RAM</div>
+            </div>
+            <div class="a-arrow" aria-hidden="true"></div>
+            <div class="a-node">
+              <div class="a-title">Symphonia</div>
+              <div class="a-sub mono">декод Opus / MP3</div>
+            </div>
+            <div class="a-arrow" aria-hidden="true"></div>
+            <div class="a-node">
+              <div class="a-title">EQ 10 полос</div>
+              <div class="a-sub mono">biquad фильтры</div>
+            </div>
+            <div class="a-arrow" aria-hidden="true"></div>
+            <div class="a-node is-accent">
+              <div class="a-title">cpal output</div>
+              <div class="a-sub mono accent-txt">0 аллокаций</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Privacy & Storage -->
+      <section class="band band-alt">
+        <div class="container split-privacy">
+          <div class="reveal">
+            <h2>Токен остаётся<br />в системе. Музыка не<br />пишется на SSD.</h2>
+            <p class="body-text">
+              Логи ошибок пишутся в <code>%LOCALAPPDATA%\RustCloud\logs</code> без
+              <code>oauth_token</code> и секретов. Офлайн-загрузки включаются только вручную.
+            </p>
+          </div>
+          <div class="storage-list reveal reveal-delay-1">
+            <div class="storage-row">
+              <span class="mono accent-txt">OS Keyring</span>
+              <span><code>oauth_token</code> хранится только в Windows Credential Manager.</span>
+            </div>
+            <div class="storage-row">
+              <span class="mono accent-txt">SQLite WAL</span>
+              <span>История прослушиваний, локальные плейлисты, лайки и кэш LRC.</span>
+            </div>
+            <div class="storage-row">
+              <span class="mono accent-txt">RAM 64 МБ</span>
+              <span>Горячий кэш стриминга и начала следующих треков без износа SSD.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. Repositories ecosystem -->
+      <section class="band" id="repos">
+        <div class="container">
+          <h2 class="reveal">Репозитории rustcloud-app</h2>
+          <div class="repos-grid reveal reveal-delay-1">
+            <a class="repo-featured" href="https://github.com/rustcloud-app/RustCloud">
+              <div class="repo-head">
+                <span class="repo-name">rustcloud-app/RustCloud</span>
+                <svg class="ext-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                </svg>
+              </div>
+              <p class="body-text">
+                Основной клиент для Windows: потоковый HLS, lock-free cpal, 10-полосный эквалайзер,
+                SMTC, глобальные горячие клавиши, OTA-обновления с проверкой SHA-256 и редактор LRC.
+              </p>
+              <div class="repo-meta mono">Rust 1.99.1 &middot; Rune GPU &middot; Windows x64 &middot; MIT</div>
+            </a>
+
+            <div class="repo-stack">
+              <a class="repo-row" href="https://github.com/rustcloud-app/lyrics">
+                <div>
+                  <div class="repo-name-sm">rustcloud-app/lyrics</div>
+                  <div class="repo-desc">Публичная база .lrc по числовому SoundCloud track_id с проверкой в CI и index.json.</div>
+                </div>
+                <svg class="ext-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                  <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                </svg>
+              </a>
+              <a class="repo-row" href="https://github.com/rustcloud-app/roles">
+                <div>
+                  <div class="repo-name-sm">rustcloud-app/roles</div>
+                  <div class="repo-desc">Файл roles.json и благодарности донатерам (значки founder, supporter, contributor).</div>
+                </div>
+                <svg class="ext-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                  <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                </svg>
+              </a>
+              <a class="repo-row" href="https://github.com/rustcloud-app/site">
+                <div>
+                  <div class="repo-name-sm">rustcloud-app/site</div>
+                  <div class="repo-desc">Исходный код этой страницы и GitHub Pages workflow.</div>
+                </div>
+                <svg class="ext-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+                  <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. Supporters -->
+      <section class="band band-alt" id="support">
+        <div class="container">
+          <div class="support-card reveal">
+            <svg class="support-seal" viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-width="1.5" />
+              <path d="M8.1 12.2l2.6 2.6 5.2-5.4" stroke="#F59E0B" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            </svg>
+            <div class="support-copy">
+              <h3>Поддержать разработку</h3>
+              <p>
+                Значок <code>supporter</code> в профиле внутри RustCloud выдаётся при донате от
+                500 &#8381;. Укажите свой числовой SoundCloud ID в комментарии к переводу.
+              </p>
+            </div>
+            <a class="btn btn-primary" href="https://pay.cloudtips.ru/p/0f9e310f">
+              Перейти в CloudTips
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>MIT License &middot; rustcloud-app &middot; Неофициальный клиент SoundCloud</span>
+        <div class="footer-links">
+          <a href="https://github.com/rustcloud-app">GitHub</a>
+          <a href="https://github.com/rustcloud-app/RustCloud/releases/latest">Релизы</a>
+          <a href="https://github.com/rustcloud-app/lyrics">База LRC</a>
+          <a href="https://github.com/rustcloud-app/roles">Роли</a>
+          <a href="https://github.com/rustcloud-app/RustCloud/issues/new?template=bug_report.yml">Сообщить о баге</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js" defer></script>
   </body>
 </html>

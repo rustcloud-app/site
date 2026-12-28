@@ -1,20 +1,15 @@
 # RustCloud Site
 
-Одностраничный сайт [RustCloud](https://github.com/rustcloud-app/RustCloud), собранный на том же GPU-движке Rune (`wasm32-unknown-unknown`) и публикуемый через GitHub Pages.
+Одностраничный сайт [RustCloud](https://github.com/rustcloud-app/RustCloud) со scrollytelling, параллаксом, интерактивной волной плеера и превью актуальных экранов приложения. Публикуется через GitHub Pages.
 
-## Локальная сборка
+## Локальный просмотр
 
 ```bash
-rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --version 0.2.129 --locked
-cargo build --release --target wasm32-unknown-unknown --lib
-mkdir -p dist
-wasm-bindgen --target web --no-typescript --out-dir dist target/wasm32-unknown-unknown/release/rustcloud_site.wasm
-cp index.html favicon.svg dist/
+python -m http.server 8080
 ```
 
-После этого откройте `dist/` через любой локальный HTTP-сервер (`python -m http.server -d dist 8080`).
+Откройте `http://localhost:8080` в браузере.
 
 ## Публикация
 
-Workflow `.github/workflows/pages.yml` собирает `.wasm` и публикует `dist/` в GitHub Pages при пуше в ветку `main`. В настройках репозитория выберите `Settings -> Pages -> Source: GitHub Actions`.
+Workflow `.github/workflows/pages.yml` публикует статику (`index.html`, `styles.css`, `app.js`, `favicon.svg`, `assets/`) в GitHub Pages при пуше в ветку `main`.
