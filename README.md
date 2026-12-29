@@ -1,5 +1,7 @@
 # RustCloud Site
 
+**Русский** · [English](README.en.md)
+
 Одностраничный сайт [RustCloud](https://github.com/rustcloud-app/RustCloud) со scrollytelling, параллаксом, интерактивной волной плеера и превью актуальных экранов приложения. Публикуется через GitHub Pages.
 
 ## Локальный просмотр
