@@ -454,6 +454,7 @@ h3 {
 
 .rc-search {
   flex: 1 1 auto;
+  min-width: 0;
   max-width: 420px;
   height: 32px;
   padding: 0 8px 0 11px;
@@ -467,7 +468,8 @@ h3 {
   margin-inline: auto;
 }
 
-.rc-search span:nth-child(2) { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-search svg, .rc-kbd, .rc-top-chip { flex-shrink: 0; }
+.rc-search span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .rc-kbd {
   font-size: 10.5px;
@@ -1202,6 +1204,9 @@ h3 {
   .meta-line { margin-left: 0; }
   .band { padding: 64px 0; }
   .rc-quick-grid { grid-template-columns: 1fr; }
+  .rc-topbar { gap: 8px; min-width: 0; }
+  .rc-search { margin-inline: 0; }
+  .rc-kbd { display: none; }
   .rc-dock { flex-wrap: nowrap; gap: 6px; padding: 0 8px; }
   .rc-dock-left { display: none; }
   .rc-dock-ts { font-size: 10px; }
