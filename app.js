@@ -441,8 +441,15 @@
   });
 
   // Waveform strips synced across all 5 views
+  // Exact player_dock() on_layout sizing formula from screens.rs: ((w + 2) / 4).clamp(16, 240)
+  function dockBarCount() {
+    const el = document.getElementById("rcDockScrub");
+    const w = el ? el.getBoundingClientRect().width : 0;
+    if (w > 24) return Math.max(16, Math.min(240, Math.floor((w + 2) / 4)));
+    return window.innerWidth <= 780 ? 22 : 68;
+  }
   let dockBars = buildBarStrip(document.getElementById("waveBars"), 58, "wave-bar", 101);
-  let rcDockBars = buildBarStrip(document.getElementById("rcDockBars"), 68, "rc-bar", 101);
+  let rcDockBars = buildBarStrip(document.getElementById("rcDockBars"), dockBarCount(), "rc-bar", 101);
   let rcStageBars = buildBarStrip(document.getElementById("rcStageBars"), 108, "rc-bar", 101);
   const spWaveBars = buildBarStrip(document.getElementById("spWaveHome"), 54, "sp-bar", 101);
   const npMiniBars = buildBarStrip(document.getElementById("npMiniBars"), 46, "np-bar", 101);
@@ -486,9 +493,16 @@
 
   function rebuildTrackBars(seed) {
     dockBars = buildBarStrip(document.getElementById("waveBars"), 58, "wave-bar", seed);
-    rcDockBars = buildBarStrip(document.getElementById("rcDockBars"), 68, "rc-bar", seed);
+    rcDockBars = buildBarStrip(document.getElementById("rcDockBars"), dockBarCount(), "rc-bar", seed);
     rcStageBars = buildBarStrip(document.getElementById("rcStageBars"), 108, "rc-bar", seed);
   }
+  window.addEventListener("resize", () => {
+    const target = dockBarCount();
+    if (target !== rcDockBars.length) {
+      rcDockBars = buildBarStrip(document.getElementById("rcDockBars"), target, "rc-bar", curTrack().id);
+      syncWaveViews();
+    }
+  });
 
   function selectTrack(idx, openTrack) {
     state.trackIdx = idx;

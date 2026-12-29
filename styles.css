@@ -906,8 +906,8 @@ h3 {
 }
 .rc-wave-scrub.has-comments { height: 74px; padding-bottom: 12px; }
 
-.rc-bars { width: 100%; height: 100%; display: flex; align-items: center; gap: 2px; }
-.rc-bar { flex: 1 1 0; min-width: 1.5px; border-radius: 99px; background: rgba(255, 255, 255, 0.173); transition: height 150ms var(--ease-out-expo), background 80ms ease; }
+.rc-bars { width: 100%; height: 100%; display: flex; align-items: center; gap: 2px; overflow: hidden; }
+.rc-bar { flex: 1 1 0; min-width: 0; border-radius: 99px; background: rgba(255, 255, 255, 0.173); transition: height 150ms var(--ease-out-expo), background 80ms ease; }
 .rc-bar.is-played { background: #fd5100; }
 
 .rc-cmt-dots { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; pointer-events: none; }
@@ -1076,7 +1076,7 @@ h3 {
 
 .rc-dock-center { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .rc-dock-ts { font-size: 10.5px; color: #a8a8a8; width: 34px; flex-shrink: 0; text-align: center; }
-.rc-dock-wave { position: relative; flex: 1 1 auto; min-width: 56px; height: 30px; cursor: pointer; touch-action: none; }
+.rc-dock-wave { position: relative; flex: 1 1 auto; min-width: 48px; height: 30px; cursor: pointer; touch-action: none; overflow: hidden; }
 .rc-dock-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
 .port-note { margin-top: 12px; font-size: 11.5px; color: #6e6e6e; line-height: 1.5; }
@@ -1461,6 +1461,11 @@ h3 {
   .hero-cta .btn { width: 100%; }
   .meta-line { margin-left: 0; }
   .band { padding: 64px 0; }
+  .rc-mob-tabs { gap: 3px; padding: 0 10px 8px; }
+  .rc-mob-tab { height: 28px; padding: 0 5px; font-size: 10.5px; flex: 1 1 auto; text-align: center; }
+  .rc-wave-hero { padding: 12px 14px; gap: 12px; }
+  .rc-wave-hero-top .rc-caption { display: none; }
+  .rc-wave-hero-top { justify-content: space-between; flex-wrap: nowrap; }
   .rc-quick-grid { grid-template-columns: 1fr; }
   .rc-viewport { padding: 4px 12px 84px; max-height: 440px; }
   .rc-topbar { gap: 8px; padding: 0 12px; height: 46px; min-width: 0; }
@@ -1469,6 +1474,7 @@ h3 {
   .rc-kbd { display: none; }
   .rc-dock { left: 8px; right: 8px; bottom: 8px; gap: 6px; padding: 0 8px; height: 52px; }
   .rc-dock-left, .rc-desk-only { display: none; }
+  .rc-dock-wave .rc-bars { gap: 1.5px; }
   .rc-dock-ts { font-size: 10px; width: 30px; }
   .rc-feed-body { grid-template-columns: 56px minmax(0, 1fr) 34px; }
   .rc-feed-art { width: 56px; height: 56px; }
