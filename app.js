@@ -327,7 +327,6 @@
     const prog = Math.max(0, Math.min(1, cur / dur));
 
     const ph = document.getElementById("wavePlayhead");
-    if (ph) ph.style.left = `${(prog * 100).toFixed(2)}%`;
     const tc = document.getElementById("timeCur");
     const td = document.getElementById("timeDur");
     if (tc) tc.textContent = fmt(cur);
@@ -335,7 +334,9 @@
 
     if (waveSet) {
       const n = waveSet.bars.length;
-      const cutoff = Math.round(prog * n);
+      const trackW = Math.max(2, n * 4 - 2);
+      const headX = Math.max(0, Math.min(trackW - 2, prog * trackW));
+      if (ph) ph.style.left = `${headX.toFixed(1)}px`;
       for (let i = 0; i < n; i++) {
         const a = dockChan.amp(i, n, dockMode === "fft", 41.2);
         let h;
@@ -348,14 +349,16 @@
           h = Math.max(4, Math.round(a * (waveSet.heightPx - 4)));
         }
         waveSet.bars[i].style.height = `${h}px`;
-        waveSet.bars[i].classList.toggle("is-played", i < cutoff);
+        // Paint each 2px bar strictly after the playhead has passed its right edge
+        waveSet.bars[i].classList.toggle("is-played", headX >= i * 4 + 2);
       }
     }
   }
 
-  // Channel B: #tour Panels 2 & 3 (separate track Funky House)
+  // Channel B: #tour Panels 2 & 3 (separate track Airplane Mode)
   const tourChan = createAudioChannel("tourAudio", "./assets/tour-track.mp3");
   const stNpSet = createBarSet("stNpBars", 44);
+  let lastLyricIdx = -1;
 
   function syncTourPlayBtns() {
     const playing = tourChan.isPlaying();
@@ -378,15 +381,15 @@
     const prog = Math.max(0, Math.min(1, cur / dur));
 
     const ph = document.getElementById("stNpHead");
-    if (ph) ph.style.left = `${(prog * 100).toFixed(2)}%`;
-
     if (stNpSet) {
       const n = stNpSet.bars.length;
-      const cutoff = Math.round(prog * n);
+      const trackW = Math.max(2, n * 4 - 2);
+      const headX = Math.max(0, Math.min(trackW - 2, prog * trackW));
+      if (ph) ph.style.left = `${headX.toFixed(1)}px`;
       for (let i = 0; i < n; i++) {
         const a = tourChan.amp(i, n, false, 88.5);
         stNpSet.bars[i].style.height = `${Math.max(4, Math.round(a * (stNpSet.heightPx - 4)))}px`;
-        stNpSet.bars[i].classList.toggle("is-played", i < cutoff);
+        stNpSet.bars[i].classList.toggle("is-played", headX >= i * 4 + 2);
       }
     }
 
@@ -420,6 +423,8 @@
     const actEl = document.getElementById("activeLyricLine");
     const fill = document.getElementById("krProgressFill");
     const kts = document.getElementById("stKrTs");
+    const krLinesWrap = document.getElementById("stKrLines");
+    const mini = document.getElementById("stNpMiniLyrics");
 
     if (prevEl) prevEl.textContent = idx > 0 ? TOUR_LYRICS[idx - 1].text : "";
     if (nextEl) nextEl.textContent = idx + 1 < TOUR_LYRICS.length ? TOUR_LYRICS[idx + 1].text : "";
@@ -432,12 +437,22 @@
     if (fill) fill.style.width = `${Math.round(localFrac * 100)}%`;
     if (kts) kts.textContent = `${fmt(cur)} / ${fmt(dur)}`;
 
-    const mini = document.getElementById("stNpMiniLyrics");
     if (mini) {
       const pText = idx > 0 ? TOUR_LYRICS[idx - 1].text : "";
       const nText = idx + 1 < TOUR_LYRICS.length ? TOUR_LYRICS[idx + 1].text : "";
       const curHtml = words.map((w, wi) => (wi === wIdx ? `<b>${w}</b>` : w)).join(" ");
       mini.innerHTML = `<div>${pText}</div><div class="is-on">${curHtml}</div><div>${nText}</div>`;
+    }
+
+    // Trigger subtle settle-lift animation only when the active lyric line changes
+    if (lastLyricIdx !== idx) {
+      lastLyricIdx = idx;
+      [krLinesWrap, mini].forEach((node) => {
+        if (!node) return;
+        node.classList.remove("is-stepping");
+        void node.offsetWidth;
+        node.classList.add("is-stepping");
+      });
     }
   }
 
