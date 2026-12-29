@@ -3,17 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RustCloud: нативный клиент SoundCloud для Windows</title>
+    <title>RustCloud: SoundCloud для Windows</title>
     <meta
       name="description"
-      content="Клиент SoundCloud для Windows x64 на Rust и Rune GPU. Потоковый звук cpal без Mutex, кольцевой буфер 64 МБ в ОЗУ, библиотека SQLite и редактор LRC."
+      content="Нативный клиент SoundCloud для Windows 10 и 11. Работает без браузера, хранит библиотеку на компьютере и не пишет музыку на SSD во время стриминга."
     />
     <meta name="theme-color" content="#080808" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=7" />
+    <link rel="stylesheet" href="./styles.css?v=10" />
   </head>
   <body>
     <div class="scroll-progress" aria-hidden="true"></div>
+    <audio id="dockAudio" src="./assets/demo-track.mp3" preload="metadata" loop crossorigin="anonymous"></audio>
+    <audio id="tourAudio" src="./assets/tour-track.mp3" preload="metadata" loop crossorigin="anonymous"></audio>
 
     <header class="site-header" id="header">
       <div class="container header-inner">
@@ -29,12 +31,12 @@
         </a>
 
         <nav class="site-nav" aria-label="Навигация">
-          <a href="#app">Экраны</a>
-          <a href="#dock">Волна</a>
+          <a href="#app">Главная</a>
+          <a href="#dock">Визуализатор</a>
           <a href="#tour">Обзор</a>
           <a href="#lyrics">Тексты</a>
           <a href="#audio">Замеры</a>
-          <a href="#repos">Репозитории</a>
+          <a href="#repos">GitHub</a>
         </nav>
 
         <div class="header-actions">
@@ -50,153 +52,135 @@
       </div>
 
       <div class="mobile-drawer" id="mobileDrawer" hidden>
-        <a href="#app">Экраны</a>
-        <a href="#dock">Волна</a>
+        <a href="#app">Главная</a>
+        <a href="#dock">Визуализатор</a>
         <a href="#tour">Обзор</a>
         <a href="#lyrics">Тексты</a>
         <a href="#audio">Замеры</a>
-        <a href="#repos">Репозитории</a>
+        <a href="#repos">GitHub</a>
         <a href="#support">Поддержка</a>
       </div>
     </header>
 
     <main id="top">
-      <!-- 1. Hero + Interactive port of actual RustCloud screens.rs / widgets.rs / icons.rs -->
+      <!-- 1. Hero with Home-only scaled desktop RustCloud window -->
       <section class="hero" id="app">
         <div class="hero-glow parallax-layer" data-speed="0.08" aria-hidden="true"></div>
         <div class="container">
           <div class="hero-copy reveal">
-            <h1>Нативный клиент SoundCloud<br />для Windows x64</h1>
+            <h1>SoundCloud для Windows<br />без браузера</h1>
             <p class="lead">
-              Интерфейс написан на Rust и Rune GPU, звук идёт через lock-free cpal.
-              Ниже встроен интерактивный порт экранов из <code>screens.rs</code> с
-              <code>DEMO_TRACKS</code>, <code>DEMO_MIXES</code> и <code>DEMO_COMMENTS</code> из
-              <code>rustcloud-core</code>.
+              Нативный клиент для Windows 10 и 11. Открывается как обычная программа, хранит
+              плейлисты на компьютере и умеет показывать тексты песен прямо во время прослушивания.
             </p>
             <div class="hero-cta">
               <a class="btn btn-primary" href="https://github.com/rustcloud-app/RustCloud/releases/latest">
                 Скачать v0.1.2
               </a>
               <a class="btn btn-secondary" href="https://github.com/rustcloud-app/RustCloud">
-                Репозиторий
+                Исходный код
               </a>
-              <span class="meta-line mono">rustcloud-win-x64.zip &middot; 26 МБ &middot; Windows 10/11 &middot; MIT</span>
+              <span class="meta-line mono">Windows 10/11 &middot; 26 МБ zip</span>
             </div>
           </div>
 
-          <div class="hero-frame parallax-layer" data-speed="0.025">
-            <div class="rc-app reveal reveal-delay-1" id="rcApp" aria-label="Порт экранов RustCloud из screens.rs">
-              <!-- screens.rs: window_bar() (h: 36px, version left, WIN_MIN/WIN_MAX/WIN_CLOSE right) -->
-              <div class="rc-window-bar">
-                <span class="rc-tb-ver mono">v0.1.2</span>
-                <div class="rc-tb-ctrls" aria-hidden="true">
-                  <span class="rc-wc"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" fill="none"/></svg></span>
-                  <span class="rc-wc"><svg viewBox="0 0 12 12" width="12" height="12"><rect x="2.5" y="2.5" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.15" fill="none"/></svg></span>
-                  <span class="rc-wc is-close"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M3.21 2.39 6 5.19l2.79-2.8a.575.575 0 1 1 .81.81L6.81 6l2.79 2.8a.575.575 0 1 1-.81.81L6 6.81l-2.79 2.8a.575.575 0 1 1-.81-.81L5.19 6 2.4 3.2a.575.575 0 1 1 .81-.81Z" fill="currentColor"/></svg></span>
+          <!-- Always shows the PC desktop layout (proportionally scaled on mobile) -->
+          <div class="hero-frame parallax-layer" data-speed="0.02">
+            <div class="rc-scale-outer" id="rcScaleOuter">
+              <div class="rc-app" id="rcApp" aria-label="Главный экран RustCloud для Windows">
+                <div class="rc-window-bar">
+                  <span class="rc-tb-ver mono">v0.1.2</span>
+                  <div class="rc-tb-ctrls" aria-hidden="true">
+                    <span class="rc-wc"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M2.5 6h7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" fill="none"/></svg></span>
+                    <span class="rc-wc"><svg viewBox="0 0 12 12" width="12" height="12"><rect x="2.5" y="2.5" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.15" fill="none"/></svg></span>
+                    <span class="rc-wc"><svg viewBox="0 0 12 12" width="12" height="12"><path d="M3.21 2.39 6 5.19l2.79-2.8a.575.575 0 1 1 .81.81L6.81 6l2.79 2.8a.575.575 0 1 1-.81.81L6 6.81l-2.79 2.8a.575.575 0 1 1-.81-.81L5.19 6 2.4 3.2a.575.575 0 1 1 .81-.81Z" fill="currentColor"/></svg></span>
+                  </div>
                 </div>
-              </div>
 
-              <div class="rc-shell-row">
-                <!-- screens.rs: sidebar() -->
-                <aside class="rc-sidebar" aria-label="Навигация RustCloud">
-                  <div class="rc-brand">
-                    <svg viewBox="82.93 82 932 932" width="22" height="22" aria-hidden="true">
-                      <path d="M684.01 292.5C687.89 306.5 691.76 320.5 695.63 334.5C701.4 337.44 708.17 338.83 714.21 341.36C720.73 344.09 726.88 347.9 733.5 350.28C746.17 342.97 758.83 335.66 771.5 328.35C783.29 340.07 795.08 351.78 806.86 363.5C804.91 371.5 795.22 383.67 790.68 391.22C789.07 393.9 785.82 397.58 785.3 400.69C784.69 404.42 788.62 409.07 790.25 412.26C792.45 416.54 794.44 420.95 796.03 425.5C797.75 430.46 798.74 436.05 801.5 440.5C815.46 443.98 829.42 447.46 843.37 450.94C843.37 465.12 843.37 479.31 843.37 493.5C853.8 496.19 865.01 495.59 876.01 498.5C909.7 507.41 940.41 527.11 961.35 555.17C1014.77 626.74 997.11 731.72 920.72 779.22C911.67 784.85 902.44 790.24 892.36 793.81C859.67 805.41 831.45 803.23 797.5 803.3C753.5 803.39 709.5 803.28 665.5 803.33C569.17 803.42 472.83 803.05 376.5 803.3C343.5 803.38 310.5 803.33 277.5 803.3C259.2 803.28 240.78 803.93 222.5 803.13C138.52 799.45 83.09 713.42 109.24 634.67C119.25 604.51 141.81 578.31 169.6 563.07C180.79 556.93 192.87 553.51 205.08 550.17C205.08 541.68 205.08 533.18 205.08 524.69C215.89 521.91 226.69 519.13 237.5 516.35C239.67 512.05 240.49 507.21 242.28 502.73C244.49 497.17 247.66 492.01 249.94 486.5C244.42 476.83 238.89 467.17 233.36 457.5C235 453.72 238.63 450.95 241.54 448.04C247.36 442.23 253.26 434.37 260.5 430.38C270.17 435.98 279.83 441.58 289.5 447.19C299.17 443.13 308.83 439.06 318.5 435C321.5 424.15 324.5 413.3 327.5 402.46C340.17 402.46 352.83 402.46 365.5 402.46C368.26 413.14 371.02 423.82 373.78 434.5C383.69 438.7 393.59 442.89 403.5 447.09C413.17 441.5 422.83 435.91 432.5 430.32C439.19 434.38 444.84 441.61 450.22 447.27C453.34 450.55 456.99 453.53 459.16 457.5C453.68 467.17 448.2 476.83 442.72 486.5C444.86 491.94 447.99 496.95 450.16 502.39C451.78 506.46 452.67 510.84 454.5 514.78C461.45 507.2 465.67 503.57 475.31 499.5C475.31 483.5 475.31 467.5 475.31 451.5C486.82 444.4 505.63 446.31 517.5 439.87C520.26 432.87 522.17 425.59 525.15 418.63C527.64 412.83 531.11 407.38 533.31 401.5C526.21 388.83 519.11 376.17 512 363.5C517.8 355.04 526.34 348.29 533.5 341.01C537.71 336.73 542.16 331.25 547.5 328.45C560.17 335.71 572.83 342.96 585.5 350.22C592.45 347.19 599.03 343.33 606.1 340.58C611.62 338.43 617.9 337.27 623.09 334.5C626.79 320.5 630.49 306.5 634.19 292.5C642.67 290.59 652.78 291.61 661.5 291.66C668.79 291.7 676.91 290.99 684.01 292.5ZM654.66 410.44C646.44 411.02 638.77 413.25 631.36 416.82C623.11 420.8 615.51 426.05 609.58 433.09C579.81 468.46 594.74 519.97 636.56 536.91C645.26 540.44 655.2 541.52 664.5 540.8C701.95 537.92 730.13 501.37 723.84 464.53C719.88 441.29 703.52 423.1 682.05 414.47C673.37 410.99 663.96 409.78 654.66 410.44ZM337.67 494.36C331.19 495.39 325.4 497.91 319.87 501.38C283.23 524.44 290.63 581.09 332.81 592.6C339.62 594.45 346.53 594.95 353.5 593.89C372.6 590.99 389.25 577.09 394.67 558.27C402.21 532.05 386.57 501.77 359.38 495.27C352.39 493.6 344.77 493.22 337.67 494.36ZM506.73 580.42C487.35 582.83 489.96 603.43 489.97 617.5C489.99 654.17 490.06 690.83 489.97 727.5C489.96 733.05 489.32 738.97 490.15 744.47C491.53 753.7 500.35 760.47 509.5 760.17C529.73 759.52 528.26 739.89 528.22 725.5C528.11 688.17 528.2 650.83 528.16 613.5C528.15 607.45 529.07 600.59 527.71 594.66C525.67 585.77 515.52 579.32 506.73 580.42ZM658.61 600.27C642.15 603.38 643.72 621.88 643.64 634.5C643.43 666.49 643.68 698.51 643.79 730.5C643.84 744.87 644.41 760.5 663.5 759.92C682.47 759.35 682.06 742.57 682.08 728.5C682.14 702.5 682.19 676.5 681.99 650.5C681.9 639.38 683.44 626.43 681.76 615.55C680.13 604.91 668.76 598.35 658.61 600.27ZM429.75 638.44C420.96 639.35 414.21 646.85 413.3 655.53C411.54 672.47 413.07 692.27 413.1 709.5C413.11 719.86 411.68 734.62 413.29 744.44C414.8 753.7 423.41 760.08 432.5 759.94C441.58 759.79 449.4 753.61 450.84 744.47C451.71 738.96 451.25 733.07 451.32 727.5C451.48 714.5 451.28 701.5 451.27 688.5C451.26 677.8 452.97 662.75 450.72 652.61C448.62 643.13 439.09 637.47 429.75 638.44ZM583.61 638.38C575.42 639.18 568.1 646.34 567.02 654.5C566.37 659.4 566.8 664.56 566.79 669.5C566.76 680.17 566.81 690.83 566.82 701.5C566.82 711.5 566.69 721.5 566.81 731.5C566.87 735.77 566.54 740.24 567.2 744.47C568.63 753.69 577.36 760.39 586.5 760.05C595.5 759.72 603.31 753.49 604.75 744.44C605.47 739.89 605.08 735.1 605.12 730.5C605.19 720.5 605.11 710.5 605.12 700.5C605.13 689.5 605.25 678.5 605.13 667.5C605.07 662.95 605.43 658.21 604.64 653.72C602.87 643.79 593.44 637.42 583.61 638.38ZM734.79 658.39C727.45 660.11 722.07 666.09 720.96 673.5C718.93 687.01 720.51 706.42 720.53 720.5C720.55 728.66 719.04 738.38 721.26 746.3C723.69 754.98 732.68 760.71 741.5 760.06C749.12 759.49 755.9 753.79 758.09 746.51C760.12 739.75 758.91 731.49 758.95 724.5C759 712.83 758.98 701.17 758.92 689.5C758.89 683.36 759.69 676.5 757.87 670.56C754.92 660.88 744.24 656.18 734.79 658.39ZM350.59 677.26C344.53 678.68 339.16 683.78 337.24 689.68C335.22 695.85 336.21 703.09 336.12 709.5C336.03 716.17 336.12 722.83 336.15 729.5C336.16 734.32 335.63 739.43 336.44 744.2C338.15 754.19 347.59 760.97 357.5 759.99C363.84 759.37 370.14 755.17 372.77 749.28C375.66 742.8 374.46 734.54 374.49 727.64C374.53 717.64 375.88 698.87 373.46 690.09C370.73 680.19 360.38 674.97 350.59 677.26Z" fill="#FD5100" fill-rule="evenodd"/>
-                    </svg>
-                    <span>RustCloud</span>
-                  </div>
+                <div class="rc-shell-row">
+                  <aside class="rc-sidebar" aria-hidden="true">
+                    <div class="rc-brand">
+                      <svg viewBox="82.93 82 932 932" width="22" height="22">
+                        <path d="M684.01 292.5C687.89 306.5 691.76 320.5 695.63 334.5C701.4 337.44 708.17 338.83 714.21 341.36C720.73 344.09 726.88 347.9 733.5 350.28C746.17 342.97 758.83 335.66 771.5 328.35C783.29 340.07 795.08 351.78 806.86 363.5C804.91 371.5 795.22 383.67 790.68 391.22C789.07 393.9 785.82 397.58 785.3 400.69C784.69 404.42 788.62 409.07 790.25 412.26C792.45 416.54 794.44 420.95 796.03 425.5C797.75 430.46 798.74 436.05 801.5 440.5C815.46 443.98 829.42 447.46 843.37 450.94C843.37 465.12 843.37 479.31 843.37 493.5C853.8 496.19 865.01 495.59 876.01 498.5C909.7 507.41 940.41 527.11 961.35 555.17C1014.77 626.74 997.11 731.72 920.72 779.22C911.67 784.85 902.44 790.24 892.36 793.81C859.67 805.41 831.45 803.23 797.5 803.3C753.5 803.39 709.5 803.28 665.5 803.33C569.17 803.42 472.83 803.05 376.5 803.3C343.5 803.38 310.5 803.33 277.5 803.3C259.2 803.28 240.78 803.93 222.5 803.13C138.52 799.45 83.09 713.42 109.24 634.67C119.25 604.51 141.81 578.31 169.6 563.07C180.79 556.93 192.87 553.51 205.08 550.17C205.08 541.68 205.08 533.18 205.08 524.69C215.89 521.91 226.69 519.13 237.5 516.35C239.67 512.05 240.49 507.21 242.28 502.73C244.49 497.17 247.66 492.01 249.94 486.5C244.42 476.83 238.89 467.17 233.36 457.5C235 453.72 238.63 450.95 241.54 448.04C247.36 442.23 253.26 434.37 260.5 430.38C270.17 435.98 279.83 441.58 289.5 447.19C299.17 443.13 308.83 439.06 318.5 435C321.5 424.15 324.5 413.3 327.5 402.46C340.17 402.46 352.83 402.46 365.5 402.46C368.26 413.14 371.02 423.82 373.78 434.5C383.69 438.7 393.59 442.89 403.5 447.09C413.17 441.5 422.83 435.91 432.5 430.32C439.19 434.38 444.84 441.61 450.22 447.27C453.34 450.55 456.99 453.53 459.16 457.5C453.68 467.17 448.2 476.83 442.72 486.5C444.86 491.94 447.99 496.95 450.16 502.39C451.78 506.46 452.67 510.84 454.5 514.78C461.45 507.2 465.67 503.57 475.31 499.5C475.31 483.5 475.31 467.5 475.31 451.5C486.82 444.4 505.63 446.31 517.5 439.87C520.26 432.87 522.17 425.59 525.15 418.63C527.64 412.83 531.11 407.38 533.31 401.5C526.21 388.83 519.11 376.17 512 363.5C517.8 355.04 526.34 348.29 533.5 341.01C537.71 336.73 542.16 331.25 547.5 328.45C560.17 335.71 572.83 342.96 585.5 350.22C592.45 347.19 599.03 343.33 606.1 340.58C611.62 338.43 617.9 337.27 623.09 334.5C626.79 320.5 630.49 306.5 634.19 292.5C642.67 290.59 652.78 291.61 661.5 291.66C668.79 291.7 676.91 290.99 684.01 292.5ZM654.66 410.44C646.44 411.02 638.77 413.25 631.36 416.82C623.11 420.8 615.51 426.05 609.58 433.09C579.81 468.46 594.74 519.97 636.56 536.91C645.26 540.44 655.2 541.52 664.5 540.8C701.95 537.92 730.13 501.37 723.84 464.53C719.88 441.29 703.52 423.1 682.05 414.47C673.37 410.99 663.96 409.78 654.66 410.44ZM337.67 494.36C331.19 495.39 325.4 497.91 319.87 501.38C283.23 524.44 290.63 581.09 332.81 592.6C339.62 594.45 346.53 594.95 353.5 593.89C372.6 590.99 389.25 577.09 394.67 558.27C402.21 532.05 386.57 501.77 359.38 495.27C352.39 493.6 344.77 493.22 337.67 494.36ZM506.73 580.42C487.35 582.83 489.96 603.43 489.97 617.5C489.99 654.17 490.06 690.83 489.97 727.5C489.96 733.05 489.32 738.97 490.15 744.47C491.53 753.7 500.35 760.47 509.5 760.17C529.73 759.52 528.26 739.89 528.22 725.5C528.11 688.17 528.2 650.83 528.16 613.5C528.15 607.45 529.07 600.59 527.71 594.66C525.67 585.77 515.52 579.32 506.73 580.42ZM658.61 600.27C642.15 603.38 643.72 621.88 643.64 634.5C643.43 666.49 643.68 698.51 643.79 730.5C643.84 744.87 644.41 760.5 663.5 759.92C682.47 759.35 682.06 742.57 682.08 728.5C682.14 702.5 682.19 676.5 681.99 650.5C681.9 639.38 683.44 626.43 681.76 615.55C680.13 604.91 668.76 598.35 658.61 600.27ZM429.75 638.44C420.96 639.35 414.21 646.85 413.3 655.53C411.54 672.47 413.07 692.27 413.1 709.5C413.11 719.86 411.68 734.62 413.29 744.44C414.8 753.7 423.41 760.08 432.5 759.94C441.58 759.79 449.4 753.61 450.84 744.47C451.71 738.96 451.25 733.07 451.32 727.5C451.48 714.5 451.28 701.5 451.27 688.5C451.26 677.8 452.97 662.75 450.72 652.61C448.62 643.13 439.09 637.47 429.75 638.44ZM583.61 638.38C575.42 639.18 568.1 646.34 567.02 654.5C566.37 659.4 566.8 664.56 566.79 669.5C566.76 680.17 566.81 690.83 566.82 701.5C566.82 711.5 566.69 721.5 566.81 731.5C566.87 735.77 566.54 740.24 567.2 744.47C568.63 753.69 577.36 760.39 586.5 760.05C595.5 759.72 603.31 753.49 604.75 744.44C605.47 739.89 605.08 735.1 605.12 730.5C605.19 720.5 605.11 710.5 605.12 700.5C605.13 689.5 605.25 678.5 605.13 667.5C605.07 662.95 605.43 658.21 604.64 653.72C602.87 643.79 593.44 637.42 583.61 638.38ZM734.79 658.39C727.45 660.11 722.07 666.09 720.96 673.5C718.93 687.01 720.51 706.42 720.53 720.5C720.55 728.66 719.04 738.38 721.26 746.3C723.69 754.98 732.68 760.71 741.5 760.06C749.12 759.49 755.9 753.79 758.09 746.51C760.12 739.75 758.91 731.49 758.95 724.5C759 712.83 758.98 701.17 758.92 689.5C758.89 683.36 759.69 676.5 757.87 670.56C754.92 660.88 744.24 656.18 734.79 658.39ZM350.59 677.26C344.53 678.68 339.16 683.78 337.24 689.68C335.22 695.85 336.21 703.09 336.12 709.5C336.03 716.17 336.12 722.83 336.15 729.5C336.16 734.32 335.63 739.43 336.44 744.2C338.15 754.19 347.59 760.97 357.5 759.99C363.84 759.37 370.14 755.17 372.77 749.28C375.66 742.8 374.46 734.54 374.49 727.64C374.53 717.64 375.88 698.87 373.46 690.09C370.73 680.19 360.38 674.97 350.59 677.26Z" fill="#FD5100" fill-rule="evenodd"/>
+                      </svg>
+                      <span>RustCloud</span>
+                    </div>
 
-                  <nav class="rc-nav">
-                    <button class="rc-nav-item is-active" type="button" data-view="home">
-                      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2.5 6.8 8 2.4l5.5 4.4V13a1 1 0 0 1-1 1h-3v-3.8a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1V14h-3a1 1 0 0 1-1-1V6.8Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                      <span>Главная</span>
-                    </button>
-                    <button class="rc-nav-item" type="button" data-view="trends">
-                      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2.5 11.5 6.2 7.8l2.5 2.4 4.8-5.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10.4 4.8h3.1v3.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                      <span>Тренды</span>
-                    </button>
-                    <button class="rc-nav-item" type="button" data-view="feed">
-                      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2 8h2l1.6-4.2L8.2 12l2-5.4L11.6 8H14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                      <span>Лента</span>
-                    </button>
-                    <button class="rc-nav-item" type="button" data-view="library">
-                      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M3 3v10M6.5 3v10M10 3.4l3 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>
-                      <span>Библиотека</span>
-                    </button>
-                    <button class="rc-nav-item" type="button" data-view="track">
-                      <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.35" fill="none"/><circle cx="8" cy="8" r="1.6" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
-                      <span>Сейчас играет</span>
-                    </button>
-                  </nav>
-
-                  <div class="rc-side-head">
-                    <span>Ваша медиатека</span>
-                    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                  </div>
-                  <div class="rc-pl-list" id="rcSidePlaylists"></div>
-
-                  <div class="rc-side-spacer"></div>
-
-                  <!-- screens.rs: sidebar-profile-card -->
-                  <div class="rc-side-foot">
-                    <div class="rc-mini-prof">
-                      <div class="rc-mini-banner" aria-hidden="true"></div>
-                      <div class="rc-mini-body">
-                        <span class="rc-avatar">D</span>
-                        <div class="rc-prof-meta">
-                          <span class="rc-prof-name">
-                            Demo Listener
-                            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-                              <circle cx="8" cy="8" r="6.5" fill="#FD5100" fill-opacity="0.18" stroke="#FD5100" stroke-width="1.25"/>
-                              <path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="#FD5100" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-                            </svg>
-                          </span>
-                          <span class="rc-prof-sub">DEMO_TRACKS из core</span>
-                        </div>
+                    <div class="rc-nav">
+                      <div class="rc-nav-item is-active">
+                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2.5 6.8 8 2.4l5.5 4.4V13a1 1 0 0 1-1 1h-3v-3.8a1 1 0 0 0-1-1h-1a1 1 0 0 0-1 1V14h-3a1 1 0 0 1-1-1V6.8Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                        <span>Главная</span>
+                      </div>
+                      <div class="rc-nav-item">
+                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2.5 11.5 6.2 7.8l2.5 2.4 4.8-5.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M10.4 4.8h3.1v3.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                        <span>Тренды</span>
+                      </div>
+                      <div class="rc-nav-item">
+                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2 8h2l1.6-4.2L8.2 12l2-5.4L11.6 8H14" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                        <span>Лента</span>
+                      </div>
+                      <div class="rc-nav-item">
+                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M3 3v10M6.5 3v10M10 3.4l3 9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/></svg>
+                        <span>Библиотека</span>
+                      </div>
+                      <div class="rc-nav-item">
+                        <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.35" fill="none"/><circle cx="8" cy="8" r="1.6" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
+                        <span>Сейчас играет</span>
                       </div>
                     </div>
-                    <div class="rc-nav-item rc-settings-row" aria-hidden="true">
-                      <svg viewBox="0 0 16 16" width="15" height="15"><path d="M6.65 2.1h2.7l.35 1.85a4.6 4.6 0 0 1 1.15.66l1.76-.62 1.35 2.34-1.42 1.22c.06.29.06.61 0 .9l1.42 1.22-1.35 2.34-1.76-.62c-.35.27-.74.5-1.15.66L9.35 13.9h-2.7l-.35-1.85a4.6 4.6 0 0 1-1.15-.66l-1.76.62-1.35-2.34 1.42-1.22a4.4 4.4 0 0 1 0-.9L2.04 6.33l1.35-2.34 1.76.62c.35-.27.74-.5 1.15-.66L6.65 2.1Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" fill="none"/><circle cx="8" cy="8" r="2.0" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>
-                      <span>Настройки</span>
-                    </div>
-                  </div>
-                </aside>
 
-                <!-- screens.rs: canvas() -->
-                <div class="rc-canvas">
-                  <!-- screens.rs: topbar() -->
-                  <div class="rc-topbar">
-                    <div class="rc-hist-btns" aria-hidden="true">
-                      <button class="rc-ic-btn" id="rcBackBtn" type="button" aria-label="Назад">
-                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M9.8 3.6 5.4 8l4.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                      </button>
-                      <button class="rc-ic-btn" id="rcFwdBtn" type="button" aria-label="Вперёд">
-                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M6.2 3.6 10.6 8l-4.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                      </button>
+                    <div class="rc-side-head">
+                      <span>Ваша медиатека</span>
+                      <svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
                     </div>
-                    <div class="rc-search">
-                      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="7.1" cy="7.1" r="4.4" stroke="currentColor" stroke-width="1.35" fill="none"/><path d="m10.4 10.4 3.1 3.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
-                      <span>Поиск треков, артистов, плейлистов или URL...</span>
-                      <span class="rc-kbd mono">Ctrl K</span>
+                    <div class="rc-pl-list" id="rcSidePlaylists"></div>
+
+                    <div class="rc-side-spacer"></div>
+
+                    <div class="rc-side-foot">
+                      <div class="rc-mini-prof">
+                        <div class="rc-mini-banner"></div>
+                        <div class="rc-mini-body">
+                          <span class="rc-avatar">R</span>
+                          <div class="rc-prof-meta">
+                            <span class="rc-prof-name">
+                              Listener
+                              <svg viewBox="0 0 16 16" width="12" height="12">
+                                <circle cx="8" cy="8" r="6.5" fill="#FD5100" fill-opacity="0.18" stroke="#FD5100" stroke-width="1.25"/>
+                                <path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="#FD5100" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                              </svg>
+                            </span>
+                            <span class="rc-prof-sub">5 подп. &middot; 12 треков</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="rc-nav-item">
+                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M6.65 2.1h2.7l.35 1.85a4.6 4.6 0 0 1 1.15.66l1.76-.62 1.35 2.34-1.42 1.22c.06.29.06.61 0 .9l1.42 1.22-1.35 2.34-1.76-.62c-.35.27-.74.5-1.15.66L9.35 13.9h-2.7l-.35-1.85a4.6 4.6 0 0 1-1.15-.66l-1.76.62-1.35-2.34 1.42-1.22a4.4 4.4 0 0 1 0-.9L2.04 6.33l1.35-2.34 1.76.62c.35-.27.74-.5 1.15-.66L6.65 2.1Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" fill="none"/><circle cx="8" cy="8" r="2.0" stroke="currentColor" stroke-width="1.25" fill="none"/></svg>
+                        <span>Настройки</span>
+                      </div>
                     </div>
-                    <div class="rc-top-spacer" aria-hidden="true"></div>
-                  </div>
+                  </aside>
 
-                  <!-- Mobile-only compact screen switcher matching sidebar routes -->
-                  <div class="rc-mob-tabs" role="tablist" aria-label="Экраны приложения">
-                    <button class="rc-mob-tab is-active" type="button" data-view="home">Главная</button>
-                    <button class="rc-mob-tab" type="button" data-view="trends">Тренды</button>
-                    <button class="rc-mob-tab" type="button" data-view="feed">Лента</button>
-                    <button class="rc-mob-tab" type="button" data-view="library">Медиатека</button>
-                    <button class="rc-mob-tab" type="button" data-view="track">Трек</button>
-                  </div>
+                  <div class="rc-canvas">
+                    <div class="rc-topbar" aria-hidden="true">
+                      <div class="rc-hist-btns">
+                        <span class="rc-ic-btn is-dim"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M9.8 3.6 5.4 8l4.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+                        <span class="rc-ic-btn is-dim"><svg viewBox="0 0 16 16" width="15" height="15"><path d="M6.2 3.6 10.6 8l-4.4 4.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+                      </div>
+                      <div class="rc-search">
+                        <svg viewBox="0 0 16 16" width="14" height="14"><circle cx="7.1" cy="7.1" r="4.4" stroke="currentColor" stroke-width="1.35" fill="none"/><path d="m10.4 10.4 3.1 3.1" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/></svg>
+                        <span>Поиск треков, артистов, плейлистов или URL...</span>
+                        <span class="rc-kbd mono">Ctrl K</span>
+                      </div>
+                      <div class="rc-top-spacer"></div>
+                    </div>
 
-                  <div class="rc-viewport" id="rcViewport">
-                    <!-- View: home_content() -->
-                    <div class="rc-view is-active" data-rc-view="home">
+                    <!-- Home screen ONLY -->
+                    <div class="rc-viewport">
                       <div class="rc-stage-title-h">Добрый день</div>
+
                       <div class="rc-wave-hero">
-                        <button class="rc-circle-play is-primary is-lg" id="rcWavePlayBtn" type="button" aria-label="Моя волна">
+                        <button class="rc-circle-play is-primary is-lg" id="rcWavePlayBtn" type="button" aria-label="Включить Мою волну">
                           <svg viewBox="0 0 16 16" width="18" height="18"><path d="M5.6 3.4 12.8 8l-7.2 4.6V3.4Z" fill="currentColor"/></svg>
                         </button>
                         <div class="rc-wave-hero-body">
@@ -224,234 +208,79 @@
                       <div class="rc-mix-grid" id="rcMixGrid"></div>
                     </div>
 
-                    <!-- View: trends_content() -->
-                    <div class="rc-view" data-rc-view="trends">
-                      <div class="rc-stage-title-h">Тренды</div>
-                      <div class="rc-sub-lead">Актуальные чарты SoundCloud &middot; недоступные треки скрыты.</div>
-                      <div class="rc-chips rc-genre-chips" id="rcGenreChips"></div>
-                      <div class="rc-list" id="rcTrendsList"></div>
-                    </div>
-
-                    <!-- View: feed_content() -->
-                    <div class="rc-view" data-rc-view="feed">
-                      <div class="rc-stage-title-h">Лента</div>
-                      <div class="rc-sub-lead">Новые релизы и репосты из <code>DEMO_FEED</code>.</div>
-                      <div class="rc-feed-list" id="rcFeedList"></div>
-                    </div>
-
-                    <!-- View: library_content() -->
-                    <div class="rc-view" data-rc-view="library">
-                      <div class="rc-stage-title-h">Библиотека</div>
-                      <div class="rc-lib-tabs" role="tablist" aria-label="Разделы библиотеки">
-                        <button class="rc-seg-chip is-active" type="button" data-lib-tab="sc">Лайки</button>
-                        <button class="rc-seg-chip" type="button" data-lib-tab="local">Локальные</button>
-                        <button class="rc-seg-chip" type="button" data-lib-tab="history">История</button>
-                      </div>
-                      <div class="rc-sec-head"><span class="rc-sec-t">Плейлисты</span></div>
-                      <div class="rc-pl-grid" id="rcLibPlaylists"></div>
-                      <div class="rc-sec-head"><span class="rc-sec-t" id="rcLibRowsTitle">Лайки SoundCloud</span></div>
-                      <div class="rc-list" id="rcLibraryList"></div>
-                    </div>
-
-                    <!-- View: track_content() (exact screens.rs:3065-3355) -->
-                    <div class="rc-view" data-rc-view="track">
-                      <div class="rc-stage-card" id="rcStageCard">
-                        <div class="rc-stage-cover" id="rcStageCover" aria-hidden="true">
-                          <svg viewBox="0 0 160 160" width="94" height="94">
-                            <circle cx="80" cy="80" r="62" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2" fill="none"/>
-                            <circle cx="80" cy="80" r="44" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.2" fill="none"/>
-                            <circle cx="80" cy="80" r="26" stroke="currentColor" stroke-opacity="0.52" stroke-width="1.4" fill="none"/>
-                            <circle cx="80" cy="80" r="8" fill="currentColor" fill-opacity="0.9"/>
-                          </svg>
+                    <!-- Independent static preview dock (never synced with #dock visualizer) -->
+                    <div class="rc-dock">
+                      <div class="rc-dock-left">
+                        <div class="rc-dock-art" id="rcDockArt"></div>
+                        <div class="rc-dock-meta">
+                          <div class="rc-dock-title">Midnight Signal (Edit)</div>
+                          <div class="rc-dock-artist">kaito.fm</div>
                         </div>
-
-                        <div class="rc-stage-meta">
-                          <div class="rc-stage-stats">
-                            <span class="rc-genre-pill" id="rcStageGenre">Electronic</span>
-                            <span class="mono rc-counts" id="rcStageCounts">142K просл. &middot; 4.8K лайков</span>
-                          </div>
-                          <div class="rc-stage-title" id="rcStageTitle">Midnight Signal (Edit)</div>
-                          <div class="rc-stage-artist" id="rcStageArtist">kaito.fm</div>
-                          <div class="rc-stage-actions">
-                            <button class="rc-hero-play" id="rcStagePlay" type="button">
-                              <svg id="rcStagePlaySvg" viewBox="0 0 16 16" width="13" height="13"><rect x="4.3" y="3.2" width="2.6" height="9.6" rx="0.8" fill="currentColor"/><rect x="9.1" y="3.2" width="2.6" height="9.6" rx="0.8" fill="currentColor"/></svg>
-                              <span id="rcStagePlayText">Пауза</span>
-                            </button>
-                            <button class="rc-ic-btn" id="rcLikeBtn" type="button" aria-label="Нравится">
-                              <svg viewBox="0 0 16 16" width="15" height="15"><path d="M8 13.3s-5.3-3.1-5.3-6.7A2.95 2.95 0 0 1 8 4.8a2.95 2.95 0 0 1 5.3 1.8c0 3.6-5.3 6.7-5.3 6.7Z" fill="currentColor"/></svg>
-                            </button>
-                            <button class="rc-ic-btn" id="rcDislikeBtn" type="button" aria-label="Не нравится">
-                              <svg viewBox="0 0 16 16" width="15" height="15"><rect x="2" y="3.2" width="2.7" height="6.2" rx="0.9" stroke="currentColor" stroke-width="1.35" fill="none"/><path d="M4.7 3.7h5.85a1.55 1.55 0 0 1 1.51 1.2l.82 3.5a1.45 1.45 0 0 1-1.41 1.78H8.55l.46 2.18a1.15 1.15 0 0 1-1.12 1.39h-.14a.95.95 0 0 1-.87-.57L4.7 8.9" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                            </button>
-                            <button class="rc-ic-btn" id="rcRepostBtn" type="button" aria-label="Репост">
-                              <svg viewBox="0 0 16 16" width="15" height="15"><path d="M3 6.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2M9.8 1.8l2 1.7-2 1.7M13 9.8V11a1.5 1.5 0 0 1-1.5 1.5H4.3M6.2 14.2l-2-1.7 2-1.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                            </button>
-                            <button class="rc-ic-btn" id="rcAddPlBtn" type="button" aria-label="Добавить в плейлист">
-                              <svg viewBox="0 0 16 16" width="15" height="15"><path d="M2.5 4h10M2.5 7.5h10M2.5 11h5.5M12 9.2v4.6M9.7 11.5h4.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" fill="none"/></svg>
-                            </button>
-                            <button class="rc-ic-btn" id="rcOfflineBtn" type="button" aria-label="Сохранить офлайн">
-                              <svg viewBox="0 0 16 16" width="15" height="15"><path d="M8 2.6v7.8M5 7.4l3 3 3-3M2.8 10.8v1.5a1.2 1.2 0 0 0 1.2 1.2h8a1.2 1.2 0 0 0 1.2-1.2v-1.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                            </button>
-                            <button class="rc-ic-btn" id="rcShareBtn" type="button" aria-label="Скопировать ссылку">
-                              <svg viewBox="0 0 16 16" width="15" height="15"><circle cx="12" cy="3.8" r="1.8" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="4" cy="8" r="1.8" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="12" cy="12.2" r="1.8" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="m5.6 7.2 4.8-2.6M5.6 8.8l4.8 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                            </button>
-                          </div>
-                        </div>
-
-                        <div class="rc-stage-sep" aria-hidden="true"></div>
-                        <div class="rc-mini-karaoke" id="rcStageSideLyrics" role="button" tabindex="0" aria-label="Открыть караоке"></div>
-                      </div>
-
-                      <div class="rc-wave-panel">
-                        <div class="rc-wave-head mono">
-                          <span class="accent-txt" id="rcStageCur">01:36</span>
-                          <button class="rc-mode-pill" id="rcStageModeBtn" type="button">Пульс</button>
-                          <span class="muted" id="rcStageDur">04:18</span>
-                        </div>
-                        <div class="rc-wave-scrub has-comments" id="rcStageScrub" role="slider" tabindex="0" aria-label="Волна трека" aria-valuemin="0" aria-valuemax="258" aria-valuenow="96">
-                          <div class="rc-bars" id="rcStageBars"></div>
-                          <div class="rc-cmt-dots" id="rcStageDots" aria-hidden="true"></div>
-                          <div class="rc-playhead" id="rcStageHead"></div>
-                        </div>
-                        <!-- screens.rs: classic two-line callout below waveform (DEMO_COMMENTS) -->
-                        <div class="rc-cmt-callout" id="rcCmtCallout">
-                          <span class="rc-c-av" id="rcCmtAv">d</span>
-                          <div class="rc-c-text">
-                            <div class="rc-c-line1">
-                              <strong id="rcCmtAuthor">dima.rs</strong>
-                              <span class="mono muted" id="rcCmtTime">01:36</span>
-                            </div>
-                            <div class="rc-c-body" id="rcCmtBody">Саб-бас здесь идеально ложится в грув.</div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- screens.rs: karaoke_overlay() + lyrics_editing mode -->
-                  <div class="rc-karaoke" id="rcKaraokeOverlay" hidden>
-                    <div class="rc-kr-glow" aria-hidden="true"></div>
-                    <div class="rc-kr-head">
-                      <div class="rc-kr-track-info">
-                        <div class="rc-kr-title" id="rcKrTitle">Midnight Signal (Edit)</div>
-                        <div class="rc-kr-artist" id="rcKrArtist">kaito.fm</div>
-                      </div>
-                      <div class="rc-kr-actions">
-                        <button class="rc-top-chip" id="rcKrEditBtn" type="button">
-                          <svg viewBox="0 0 16 16" width="13" height="13"><path d="M11.3 2.7a1.4 1.4 0 0 1 2 2L5.6 12.4 2.7 13.3l.9-2.9 7.7-7.7Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                          <span>Править</span>
-                        </button>
-                        <button class="rc-top-chip" id="rcKrClose" type="button">
-                          <svg viewBox="0 0 16 16" width="13" height="13"><path d="M13.5 6.5h-4v-4M9.5 6.5l4-4M2.5 9.5h4v4M6.5 9.5l-4 4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-                          <span>Свернуть</span>
-                          <span class="mono muted">Esc</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="rc-kr-body">
-                      <div class="rc-kr-main">
-                        <div class="rc-kr-lines" id="rcKrLines"></div>
-                        <div class="rc-lrc-editor" id="rcLrcEditor" hidden>
-                          <div class="rc-lrc-toolbar">
-                            <button class="rc-lrc-add" id="rcLrcAddBtn" type="button">
-                              <svg viewBox="0 0 16 16" width="12" height="12"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                              <span>Строка на текущем времени</span>
-                            </button>
-                            <span class="rc-pill-quiet">Отменить</span>
-                            <span class="rc-pill-quiet">Сбросить к lrclib.net</span>
-                            <span class="rc-pill-quiet">В базу LRC</span>
-                            <span class="mono muted" id="rcLrcCount">5 стр.</span>
-                          </div>
-                          <div class="rc-lrc-rows" id="rcLrcRows"></div>
-                        </div>
-                      </div>
-
-                      <div class="rc-kr-side">
-                        <div class="rc-kr-cover" id="rcKrCover" aria-hidden="true">
-                          <svg viewBox="0 0 160 160" width="96" height="96">
-                            <circle cx="80" cy="80" r="62" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.2" fill="none"/>
-                            <circle cx="80" cy="80" r="44" stroke="currentColor" stroke-opacity="0.34" stroke-width="1.2" fill="none"/>
-                            <circle cx="80" cy="80" r="26" stroke="currentColor" stroke-opacity="0.52" stroke-width="1.4" fill="none"/>
-                            <circle cx="80" cy="80" r="8" fill="currentColor" fill-opacity="0.9"/>
-                          </svg>
-                        </div>
-                        <div class="rc-kr-side-title" id="rcKrSideTitle">Midnight Signal (Edit)</div>
-                        <div class="mono muted rc-kr-side-ts" id="rcKrSideTs">01:36 / 04:18</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- screens.rs: player_dock() -->
-                  <div class="rc-dock">
-                    <div class="rc-dock-left">
-                      <div class="rc-dock-art" id="rcDockArt" aria-hidden="true"></div>
-                      <div class="rc-dock-meta">
-                        <div class="rc-dock-title" id="rcDockTitle">Midnight Signal (Edit)</div>
-                        <div class="rc-dock-artist" id="rcDockArtist">kaito.fm</div>
-                      </div>
-                      <div class="rc-dock-mini-acts">
-                        <button class="rc-ic-btn is-xs" id="rcDockLikeBtn" type="button" aria-label="Нравится">
+                        <span class="rc-ic-btn is-xs is-on" aria-hidden="true">
                           <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13.3s-5.3-3.1-5.3-6.7A2.95 2.95 0 0 1 8 4.8a2.95 2.95 0 0 1 5.3 1.8c0 3.6-5.3 6.7-5.3 6.7Z" fill="currentColor"/></svg>
-                        </button>
+                        </span>
                       </div>
-                    </div>
 
-                    <div class="rc-dock-center">
-                      <button class="rc-ic-btn is-xs rc-desk-only" id="rcPrevBtn" type="button" aria-label="Предыдущий трек">
-                        <svg viewBox="0 0 16 16" width="13" height="13"><rect x="3" y="3.5" width="1.6" height="9" rx="0.6" fill="currentColor"/><path d="M12.5 3.6 5.8 8l6.7 4.4V3.6Z" fill="currentColor"/></svg>
-                      </button>
-                      <button class="rc-circle-play is-primary is-sm" id="rcDockPlay" type="button" aria-label="Пауза">
-                        <svg id="rcDockPlaySvg" viewBox="0 0 16 16" width="15" height="15"><rect x="4.3" y="3.2" width="2.6" height="9.6" rx="0.8" fill="currentColor"/><rect x="9.1" y="3.2" width="2.6" height="9.6" rx="0.8" fill="currentColor"/></svg>
-                      </button>
-                      <button class="rc-ic-btn is-xs rc-desk-only" id="rcNextBtn" type="button" aria-label="Следующий трек">
-                        <svg viewBox="0 0 16 16" width="13" height="13"><rect x="11.4" y="3.5" width="1.6" height="9" rx="0.6" fill="currentColor"/><path d="M3.5 3.6 10.2 8l-6.7 4.4V3.6Z" fill="currentColor"/></svg>
-                      </button>
-                      <span class="rc-dock-ts mono" id="rcDockCur">01:36</span>
-                      <div class="rc-dock-wave" id="rcDockScrub" role="slider" tabindex="0" aria-label="Волна в доке" aria-valuemin="0" aria-valuemax="258" aria-valuenow="96">
-                        <div class="rc-bars" id="rcDockBars"></div>
-                        <div class="rc-playhead" id="rcDockHead"></div>
+                      <div class="rc-dock-center">
+                        <span class="rc-ic-btn is-xs" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="13" height="13"><path d="M2.2 4.6h2.2l5.6 6.8h3.8M11.8 9.4l2 2-2 2M2.2 11.4h2.2l1.8-2.2M10 4.6h3.8m-2-2 2 2-2 2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                        </span>
+                        <span class="rc-ic-btn is-xs" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="13" height="13"><rect x="3" y="3.5" width="1.6" height="9" rx="0.6" fill="currentColor"/><path d="M12.5 3.6 5.8 8l6.7 4.4V3.6Z" fill="currentColor"/></svg>
+                        </span>
+                        <span class="rc-circle-play is-primary is-sm" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M5.6 3.4 12.8 8l-7.2 4.6V3.4Z" fill="currentColor"/></svg>
+                        </span>
+                        <span class="rc-ic-btn is-xs" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="13" height="13"><rect x="11.4" y="3.5" width="1.6" height="9" rx="0.6" fill="currentColor"/><path d="M3.5 3.6 10.2 8l-6.7 4.4V3.6Z" fill="currentColor"/></svg>
+                        </span>
+                        <span class="rc-ic-btn is-xs" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 6.5V5a1.5 1.5 0 0 1 1.5-1.5h8.2M10.8 1.9l1.9 1.6-1.9 1.6M13 9.5V11a1.5 1.5 0 0 1-1.5 1.5H3.3m1.9-1.6-1.9 1.6 1.9 1.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                        </span>
+                        <span class="rc-dock-ts mono">00:54</span>
+                        <div class="rc-dock-wave">
+                          <div class="rc-thin-bars" id="rcDockBars"></div>
+                          <div class="rc-playhead" style="left:21%"></div>
+                        </div>
+                        <span class="rc-dock-ts mono muted">04:18</span>
                       </div>
-                      <span class="rc-dock-ts mono muted" id="rcDockDur">04:18</span>
-                    </div>
 
-                    <div class="rc-dock-right">
-                      <button class="rc-mode-pill" id="rcDockModeBtn" type="button">Пульс</button>
-                      <button class="rc-ic-btn is-xs" id="rcKaraokeBtn" type="button" aria-label="Караоке">
-                        <svg viewBox="0 0 16 16" width="15" height="15"><path d="M3 4.2h10M3 7.8h8.2M3 11.4h5.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="12.2" cy="11.4" r="1.6" fill="currentColor"/></svg>
-                      </button>
+                      <div class="rc-dock-right">
+                        <span class="rc-mode-pill is-static">Пульс</span>
+                        <span class="rc-vol-wrap" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.5 6.4h2.4l3-2.6v8.4l-3-2.6H2.5V6.4Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" fill="none"/><path d="M10.7 5.7a3.2 3.2 0 0 1 0 4.6M12.6 3.9a5.8 5.8 0 0 1 0 8.2" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" fill="none"/></svg>
+                          <span class="rc-vol-track"><span class="rc-vol-fill"></span></span>
+                        </span>
+                        <span class="rc-ic-btn is-xs" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3 4.2h10M3 7.8h8.2M3 11.4h5.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/><circle cx="12.2" cy="11.4" r="1.6" fill="currentColor"/></svg>
+                        </span>
+                        <span class="rc-ic-btn is-xs" aria-hidden="true">
+                          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M2.5 4h7.5M2.5 8h7.5M2.5 12h4.8M11.8 8.6l2.2 1.8-2.2 1.8V8.6Z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-            <p class="port-note mono">
-              Веб-порт экранов на HTML/CSS/JS по исходникам <code>screens.rs</code>, <code>widgets.rs</code>, <code>icons.rs</code> и <code>rustcloud-theme</code>.
-              Сам клиент собран под Windows x64 (<code>cpal</code>, <code>rusqlite</code>, <code>keyring</code>), не под <code>wasm32</code>.
-            </p>
           </div>
         </div>
       </section>
 
-      <!-- 2. Exact Waveform formulas from widgets.rs -->
+      <!-- 2. Live Visualizer with REAL CC0 Audio + authentic thin 2px bars -->
       <section class="band band-alt" id="dock">
         <div class="container split-dock">
           <div class="dock-copy reveal">
-            <h2>Три режима волны из widgets.rs</h2>
+            <h2>Живой визуализатор<br />с тремя стилями</h2>
             <p class="body-text">
-              Бары считаются функцией <code>sample_waveform(count, seed)</code> из
-              <code>rustcloud-core</code> и формулами <code>WaveformStyle</code> из
-              <code>crates/rustcloud-app/src/widgets.rs</code>:
+              Переключайте режим между классической волной, живым спектром и тонкой линией.
+              Нажмите Play, чтобы послушать отрывок без авторских прав и посмотреть, как полосы
+              двигаются под реальный звук.
             </p>
-            <ul class="formula-list mono">
-              <li><span>Пульс:</span> amp &times; (H &minus; 4), min 4px</li>
-              <li><span>FFT:</span> clamp(amp &times; 1.15 &minus; 0.08, 0.16, 1.0)</li>
-              <li><span>Линия:</span> (0.10 + amp &times; 0.14) &times; H &times; 0.65, min 2px</li>
-            </ul>
-            <div class="segmented" role="tablist" aria-label="Режим волны">
+            <div class="segmented" role="tablist" aria-label="Стиль визуализатора">
               <span class="seg-thumb" id="segThumb" aria-hidden="true"></span>
-              <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-mode="pulse">Пульс</button>
-              <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="fft">FFT</button>
+              <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="pulse">Пульс</button>
+              <button class="seg-btn is-active" type="button" role="tab" aria-selected="true" data-mode="fft">FFT</button>
               <button class="seg-btn" type="button" role="tab" aria-selected="false" data-mode="line">Линия</button>
             </div>
           </div>
@@ -468,44 +297,75 @@
                     </svg>
                   </div>
                   <div>
-                    <div class="dock-title">Midnight Signal (Edit)</div>
-                    <div class="dock-artist">kaito.fm &middot; seed = 101</div>
+                    <div class="dock-title">Chill Lo-Fi</div>
+                    <div class="dock-artist">Инструментал &middot; без АП</div>
                   </div>
                 </div>
-                <button class="play-circle" id="dockPlayBtn" type="button" aria-label="Пауза">
+                <button class="play-circle" id="dockPlayBtn" type="button" aria-label="Воспроизвести музыку">
                   <svg id="dockPlayIcon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                    <rect x="4.3" y="3.2" width="2.6" height="9.6" rx="0.8" fill="currentColor" />
-                    <rect x="9.1" y="3.2" width="2.6" height="9.6" rx="0.8" fill="currentColor" />
+                    <path d="M5.6 3.4 12.8 8l-7.2 4.6V3.4Z" fill="currentColor" />
                   </svg>
                 </button>
               </div>
 
-              <div class="wave-scrub" id="waveScrub" role="slider" tabindex="0" aria-label="Перемотка волны" aria-valuemin="0" aria-valuemax="258" aria-valuenow="96">
-                <div class="wave-bars" id="waveBars"></div>
-                <div class="wave-playhead" id="wavePlayhead" aria-hidden="true"></div>
+              <div class="wave-scrub" id="waveScrub" role="slider" tabindex="0" aria-label="Перемотка трека">
+                <div class="rc-thin-bars is-tall" id="waveBars"></div>
+                <div class="wave-playhead" id="wavePlayhead" style="left:0%" aria-hidden="true"></div>
               </div>
 
               <div class="dock-times mono">
-                <span class="time-cur" id="timeCur">01:36</span>
-                <span class="time-hint" id="modeFormulaHint">Пульс: fixed bar_w = 2px</span>
-                <span class="time-dur">04:18</span>
+                <span class="time-cur" id="timeCur">00:00</span>
+                <span class="time-hint">Перетащите волну для перемотки</span>
+                <span class="time-dur" id="timeDur">02:14</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 3. Scrollytelling Tour aligned with exact screens.rs components -->
+      <!-- 3. Scrollytelling: TEXT FIRST (left), real app preview RIGHT (desktop) -->
       <section class="band" id="tour">
         <div class="container scrolly-wrap" id="scrollyWrap">
+          <div class="scrolly-steps">
+            <div class="scrolly-rail" aria-hidden="true">
+              <div class="scrolly-rail-fill" id="scrollyRailFill"></div>
+            </div>
+
+            <article class="story-step is-active" data-stage="dock">
+              <h2>Нижний плеер всегда под рукой</h2>
+              <p class="body-text">
+                Плавающая панель внизу окна даёт доступ к перемотке по волне, стилю визуализатора,
+                громкости, караоке и очереди на любом экране. В экономичном режиме и при сворачивании
+                в трей анимация останавливается.
+              </p>
+            </article>
+
+            <article class="story-step" data-stage="now">
+              <h2>Экран «Сейчас играет»</h2>
+              <p class="body-text">
+                Большая обложка, счётчики прослушиваний и лайков, шесть кнопок действий, блок текста
+                песни справа и комментарии прямо под нужным моментом волны.
+              </p>
+            </article>
+
+            <article class="story-step" data-stage="karaoke">
+              <h2>Караоке с подсветкой слов</h2>
+              <p class="body-text">
+                Оверлей раскрывается поверх приложения, плавно подсвечивает активное слово и даёт
+                перематывать трек кликом по любой строке. Включите отдельный трек этого блока, чтобы
+                посмотреть плавный переход из «Сейчас играет».
+              </p>
+            </article>
+          </div>
+
           <div class="scrolly-stage-col">
             <div class="sticky-stage" id="stickyStage">
               <div class="stage-chrome">
                 <span class="chrome-ver mono" id="stageCounter">1 / 3</span>
-                <div class="chrome-dots" role="tablist" aria-label="Экраны обзора">
-                  <button class="stage-tab is-active" type="button" role="tab" aria-selected="true" data-stage="home">Волна</button>
-                  <button class="stage-tab" type="button" role="tab" aria-selected="false" data-stage="now">Трек</button>
-                  <button class="stage-tab" type="button" role="tab" aria-selected="false" data-stage="karaoke">Караоке</button>
+                <div class="chrome-dots" aria-label="Текущий экран">
+                  <span class="stage-tab is-active" data-stage="dock">Плеер</span>
+                  <span class="stage-tab" data-stage="now">Трек</span>
+                  <span class="stage-tab" data-stage="karaoke">Караоке</span>
                 </div>
               </div>
               <div class="mobile-rail" aria-hidden="true">
@@ -513,71 +373,117 @@
               </div>
 
               <div class="stage-viewport">
-                <div class="stage-panel is-active" data-panel="home">
-                  <div class="sp-card">
-                    <div class="sp-head">
-                      <span class="sp-title">waveform_scrubber()</span>
-                      <span class="mono accent-txt">RAM 64 МБ</span>
-                    </div>
-                    <div class="sp-wave" id="spWaveHome"></div>
-                    <div class="sp-meta-row mono">
-                      <span>Пульс / FFT / Линия</span>
-                      <span>04:18</span>
+                <!-- Panel 1: Independent static dock closeup -->
+                <div class="stage-panel is-active" data-panel="dock">
+                  <div class="st-dock-scene">
+                    <div class="st-dock-bar">
+                      <div class="st-d-left">
+                        <span class="st-d-art" style="background:#3C4654"></span>
+                        <div class="st-d-meta">
+                          <div class="st-d-title">Concrete Rain 03</div>
+                          <div class="st-d-sub">mono.dept</div>
+                        </div>
+                      </div>
+                      <span class="rc-circle-play is-primary is-sm" aria-hidden="true">
+                        <svg viewBox="0 0 16 16" width="14" height="14"><path d="M5.6 3.4 12.8 8l-7.2 4.6V3.4Z" fill="currentColor"/></svg>
+                      </span>
+                      <span class="mono st-d-ts">01:12</span>
+                      <div class="st-d-wave">
+                        <div class="rc-thin-bars" id="stDockBars"></div>
+                        <div class="rc-playhead" style="left:32%"></div>
+                      </div>
+                      <span class="mono st-d-ts muted">03:44</span>
+                      <span class="rc-mode-pill is-static" id="stDockMode">Пульс</span>
                     </div>
                   </div>
                 </div>
 
+                <!-- Panel 2: Exact track_content() with own track, live mini-lyrics & comments -->
                 <div class="stage-panel" data-panel="now">
-                  <div class="np-screen">
-                    <div class="np-top">
-                      <div class="np-cover" aria-hidden="true">
-                        <svg viewBox="0 0 160 160" width="60" height="60">
-                          <circle cx="80" cy="80" r="62" stroke="#FF7A33" stroke-opacity="0.28" stroke-width="2" fill="none" />
-                          <circle cx="80" cy="80" r="40" stroke="#FF7A33" stroke-opacity="0.5" stroke-width="2" fill="none" />
-                          <circle cx="80" cy="80" r="14" fill="#FD5100" />
+                  <div class="st-np">
+                    <div class="st-np-hero">
+                      <div class="st-np-cover" aria-hidden="true">
+                        <svg viewBox="0 0 160 160" width="52" height="52">
+                          <circle cx="80" cy="80" r="62" stroke="#fff" stroke-opacity="0.22" stroke-width="2" fill="none" />
+                          <circle cx="80" cy="80" r="40" stroke="#fff" stroke-opacity="0.4" stroke-width="2" fill="none" />
+                          <circle cx="80" cy="80" r="14" fill="#fff" fill-opacity="0.9" />
                         </svg>
                       </div>
-                      <div class="np-meta">
-                        <div class="np-stats-row">
-                          <span class="np-genre">Electronic</span>
-                          <span class="np-counts mono">142K &middot; 4.8K</span>
+                      <div class="st-np-meta">
+                        <div class="st-np-stats">
+                          <span class="rc-genre-pill">Indie Rock</span>
+                          <span class="mono">74K просл. &middot; 2.4K лайков</span>
                         </div>
-                        <div class="np-title">Midnight Signal (Edit)</div>
-                        <div class="np-artist">kaito.fm</div>
-                        <div class="np-actions">
-                          <span class="np-play-pill">Пауза</span>
-                          <span class="np-ic is-liked" aria-hidden="true">&#9829;</span>
-                          <span class="np-ic" aria-hidden="true">&#8644;</span>
-                          <span class="np-ic" aria-hidden="true">&#8595;</span>
+                        <div class="st-np-title">Airplane Mode</div>
+                        <div class="st-np-artist">Josh Woodward &middot; CC BY 4.0</div>
+                        <div class="st-np-acts">
+                          <button class="rc-hero-play is-compact" id="stNpPlay" type="button">
+                            <svg id="stNpPlaySvg" viewBox="0 0 16 16" width="12" height="12"><path d="M5.6 3.4 12.8 8l-7.2 4.6V3.4Z" fill="currentColor"/></svg>
+                            <span id="stNpPlayTxt">Слушать</span>
+                          </button>
+                          <span class="rc-ic-btn is-sm is-on" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 13.3s-5.3-3.1-5.3-6.7A2.95 2.95 0 0 1 8 4.8a2.95 2.95 0 0 1 5.3 1.8c0 3.6-5.3 6.7-5.3 6.7Z" fill="currentColor"/></svg></span>
+                          <span class="rc-ic-btn is-sm" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><rect x="2" y="3.2" width="2.7" height="6.2" rx="0.9" stroke="currentColor" stroke-width="1.35" fill="none"/><path d="M4.7 3.7h5.85a1.55 1.55 0 0 1 1.51 1.2l.82 3.5a1.45 1.45 0 0 1-1.41 1.78H8.55l.46 2.18a1.15 1.15 0 0 1-1.12 1.39h-.14a.95.95 0 0 1-.87-.57L4.7 8.9" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+                          <span class="rc-ic-btn is-sm" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 6.2V5a1.5 1.5 0 0 1 1.5-1.5h7.2M9.8 1.8l2 1.7-2 1.7M13 9.8V11a1.5 1.5 0 0 1-1.5 1.5H4.3M6.2 14.2l-2-1.7 2-1.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+                          <span class="rc-ic-btn is-sm" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M2.5 4h10M2.5 7.5h10M2.5 11h5.5M12 9.2v4.6M9.7 11.5h4.6" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" fill="none"/></svg></span>
+                          <span class="rc-ic-btn is-sm" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 2.6v7.8M5 7.4l3 3 3-3M2.8 10.8v1.5a1.2 1.2 0 0 0 1.2 1.2h8a1.2 1.2 0 0 0 1.2-1.2v-1.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+                          <span class="rc-ic-btn is-sm" aria-hidden="true"><svg viewBox="0 0 16 16" width="13" height="13"><circle cx="12" cy="3.8" r="1.8" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="4" cy="8" r="1.8" stroke="currentColor" stroke-width="1.3" fill="none"/><circle cx="12" cy="12.2" r="1.8" stroke="currentColor" stroke-width="1.3" fill="none"/><path d="m5.6 7.2 4.8-2.6M5.6 8.8l4.8 2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
                         </div>
                       </div>
+                      <div class="st-np-sep" aria-hidden="true"></div>
+                      <div class="st-np-lyrics" id="stNpMiniLyrics" aria-hidden="true"></div>
                     </div>
-                    <div class="np-wave-box">
-                      <div class="np-bars" id="npMiniBars" aria-hidden="true"></div>
-                      <div class="np-comment-strip">
-                        <span class="np-c-avatar" aria-hidden="true">d</span>
-                        <span class="np-c-author">dima.rs</span>
-                        <span class="np-c-time mono">01:36</span>
-                        <span class="np-c-text">Саб-бас здесь идеально ложится в грув.</span>
+
+                    <div class="st-np-wave-wrap">
+                      <div class="st-np-wave">
+                        <div class="rc-thin-bars is-np" id="stNpBars"></div>
+                        <div class="rc-cmt-dots" aria-hidden="true">
+                          <span class="rc-cmt-dot" style="left:19%;background:#5B6EE1"></span>
+                          <span class="rc-cmt-dot" style="left:45%;background:#FD5100"></span>
+                          <span class="rc-cmt-dot" style="left:74%;background:#2D8A7E"></span>
+                        </div>
+                        <div class="rc-playhead" id="stNpHead" style="left:0%"></div>
+                      </div>
+                      <div class="rc-cmt-callout">
+                        <span class="rc-c-av" id="stCmtAv">m</span>
+                        <div class="rc-c-text">
+                          <div class="rc-c-line1"><strong id="stCmtAuthor">mira</strong><span class="mono muted" id="stCmtTime">00:24</span></div>
+                          <div class="rc-c-body" id="stCmtBody">Отличный момент, когда вступает бас.</div>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
+                <!-- Panel 3: Karaoke overlay synced with its own tourAudio -->
                 <div class="stage-panel" data-panel="karaoke">
-                  <div class="kr-screen">
-                    <div class="kr-glow" aria-hidden="true"></div>
-                    <div class="kr-top">
+                  <div class="st-kr">
+                    <div class="st-kr-glow" aria-hidden="true"></div>
+                    <div class="st-kr-head">
                       <div>
-                        <div class="kr-t-title">Midnight Signal (Edit)</div>
-                        <div class="kr-t-artist">kaito.fm</div>
+                        <div class="st-kr-title">Airplane Mode</div>
+                        <div class="st-kr-sub">Josh Woodward &middot; CC BY 4.0</div>
                       </div>
-                      <span class="kr-esc mono">Esc</span>
+                      <div class="st-kr-btns">
+                        <button class="rc-top-chip is-sm" id="stKrAudioBtn" type="button">Включить</button>
+                        <span class="rc-top-chip is-sm is-static">Свернуть <span class="mono muted">Esc</span></span>
+                      </div>
                     </div>
-                    <div class="kr-lines">
-                      <div class="kr-line is-prev">Тихий свет ложится на стекло</div>
-                      <div class="kr-line is-active" id="activeLyricLine"></div>
-                      <div class="kr-line is-next">Между строк рождается сигнал</div>
+                    <div class="st-kr-body">
+                      <div class="st-kr-lines" id="stKrLines">
+                        <div class="kr-line is-prev" id="krPrev">Пример строки до активного фрагмента</div>
+                        <div class="kr-line is-active" id="activeLyricLine"></div>
+                        <div class="kr-line is-next" id="krNext">Следующая строка появляется заранее</div>
+                      </div>
+                      <div class="st-kr-side">
+                        <div class="st-kr-cover" style="background:#236358" aria-hidden="true">
+                          <svg viewBox="0 0 160 160" width="54" height="54">
+                            <circle cx="80" cy="80" r="62" stroke="#fff" stroke-opacity="0.22" stroke-width="2" fill="none" />
+                            <circle cx="80" cy="80" r="40" stroke="#fff" stroke-opacity="0.4" stroke-width="2" fill="none" />
+                            <circle cx="80" cy="80" r="14" fill="#fff" fill-opacity="0.9" />
+                          </svg>
+                        </div>
+                        <div class="mono st-kr-ts" id="stKrTs">00:49 / 03:37</div>
+                      </div>
                     </div>
                     <div class="kr-progress" aria-hidden="true">
                       <div class="kr-progress-fill" id="krProgressFill"></div>
@@ -587,167 +493,95 @@
               </div>
             </div>
           </div>
-
-          <div class="scrolly-steps">
-            <div class="scrolly-rail" aria-hidden="true">
-              <div class="scrolly-rail-fill" id="scrollyRailFill"></div>
-            </div>
-
-            <article class="story-step is-active" data-stage="home">
-              <span class="step-kicker mono">1 / 3</span>
-              <h2>Волна и док</h2>
-              <p class="body-text">
-                <code>player_dock()</code> измеряет ширину через <code>on_layout</code> и подбирает
-                число баров от 16 до 240 при фиксированных <code>bar_w = 2px</code> и
-                <code>gap = 2px</code>. При сворачивании в трей и в Eco-режиме FFT останавливается.
-              </p>
-            </article>
-
-            <article class="story-step" data-stage="now">
-              <span class="step-kicker mono">2 / 3</span>
-              <h2>Экран «Сейчас играет»</h2>
-              <p class="body-text">
-                В <code>track_content()</code> обложка <code>188&times;188</code>, шесть кнопок
-                действий (лайк, дизлайк, репост, в плейлист, офлайн, ссылка), мини-панель текста
-                справа и комментарии <code>DEMO_COMMENTS</code> с точкой под нужным баром волны.
-              </p>
-            </article>
-
-            <article class="story-step" data-stage="karaoke">
-              <span class="step-kicker mono">3 / 3</span>
-              <h2>Подсветка слов в karaoke_word_row()</h2>
-              <p class="body-text">
-                Пройденные слова выводятся цветом <code>#F7F7F7</code>. Активное слово получает
-                текст <code>#FD5100</code> и фон <code>rgba(253, 81, 0, 0.125)</code> со скруглением
-                <code>5px</code>. Будущие слова приглушены до <code>alpha 92 / 255</code>.
-              </p>
-            </article>
-          </div>
         </div>
       </section>
 
-      <!-- 4. Lyrics pipeline (varied shape: concise prose + ordered steps) -->
+      <!-- 4. Lyrics pipeline -->
       <section class="band band-alt" id="lyrics">
         <div class="container split-lyrics">
           <div class="reveal">
-            <h2>Поиск текстов и редактор LRC</h2>
+            <h2>Тексты песен и редактор LRC</h2>
             <p class="body-text">
-              При открытии трека клиент проходит цепочку источников слева направо и останавливается
-              на первом совпадении. Если текста нет, его можно распознать локально через GigaAM v3
-              INT8 или whisper.cpp (с опциональным отделением вокала UVR) или собрать вручную
-              внутри оверлея караоке.
-            </p>
-            <p class="body-text">
-              Кнопка <code>В базу LRC</code> готовит файл для отправки в
-              <code>rustcloud-app/lyrics/tracks/{track_id}.lrc</code>.
+              Когда вы открываете трек, клиент сначала проверяет сохранённый текст на компьютере,
+              затем общую базу сообщества и онлайн-каталоги. Если текста нигде нет, его можно
+              распознать офлайн на вашем ПК или расставить строки вручную.
             </p>
           </div>
 
           <div class="pipeline-vertical reveal reveal-delay-1">
             <div class="p-step">
-              <span>1. SQLite кэш</span>
-              <span class="mono muted">локально, без сети</span>
+              <span>1. Локальный кэш</span>
+              <span class="muted">мгновенно, без сети</span>
             </div>
             <div class="p-conn" aria-hidden="true"></div>
             <div class="p-step is-accent">
-              <span>2. rustcloud-app/lyrics</span>
-              <span class="mono accent-txt">raw URL, таймаут 3 с</span>
+              <span>2. База сообщества</span>
+              <span class="accent-txt">синхронизировано по трекам</span>
             </div>
             <div class="p-conn" aria-hidden="true"></div>
             <div class="p-step">
-              <span>3. lrclib.net и NetEase</span>
-              <span class="mono muted">онлайн-поиск</span>
+              <span>3. Онлайн-поиск</span>
+              <span class="muted">lrclib.net и NetEase</span>
             </div>
             <div class="p-conn" aria-hidden="true"></div>
             <div class="p-step">
-              <span>4. GigaAM v3 / whisper.cpp</span>
-              <span class="mono muted">офлайн + UVR</span>
+              <span>4. Офлайн-распознавание</span>
+              <span class="muted">GigaAM v3 или whisper.cpp</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 5. Benchmarks from README.md & GitHub Release v0.1.2 -->
+      <!-- 5. Benchmarks (minimal technical terms ONLY here, per user choice) -->
       <section class="band" id="audio">
         <div class="container">
           <div class="reveal">
-            <h2>Замеры сборки и аудиотракт</h2>
+            <h2>Замеры сборки</h2>
             <p class="body-text">
-              Числа взяты из <code>README.md</code> и ассетов релиза <code>v0.1.2</code> на GitHub.
-              Холодный старт и CPU в Eco-режиме на живом окне в таблицу не вынесены, так как ещё не
-              зафиксированы скриптом профилирования.
+              Показатели сняты с релизной сборки для Windows x64. Стриминг работает через кольцевой
+              буфер в памяти без постоянной перезаписи треков на SSD.
             </p>
           </div>
 
           <div class="metrics-row reveal reveal-delay-1" id="metricsRow">
             <div class="metric">
-              <div class="metric-val mono">
-                <span data-count="98.9">98.9</span>&ndash;<span data-count="108.3">108.3</span> МБ
-              </div>
-              <div class="metric-label">Peak Working Set при инициализации (release)</div>
+              <div class="metric-val mono">98.9&ndash;108.3 МБ</div>
+              <div class="metric-label">ОЗУ при запуске</div>
             </div>
             <div class="metric">
-              <div class="metric-val mono"><span data-count="59.19">59.19</span> МБ</div>
-              <div class="metric-label">rustcloud-app.exe (zip: 26.0 МБ на v0.1.2)</div>
+              <div class="metric-val mono">59.19 МБ</div>
+              <div class="metric-label">Размер rustcloud-app.exe (zip: 26 МБ)</div>
             </div>
             <div class="metric">
               <div class="metric-val mono">0 Mutex</div>
-              <div class="metric-label">Lock-free аудиопоток cpal</div>
-            </div>
-          </div>
-
-          <div class="audio-chain" id="audioChain">
-            <div class="a-node">
-              <div class="a-title">HLS-сегменты</div>
-              <div class="a-sub mono">потоковый fetch</div>
-            </div>
-            <div class="a-arrow" aria-hidden="true"></div>
-            <div class="a-node">
-              <div class="a-title">Кольцевой буфер</div>
-              <div class="a-sub mono">64 МБ RAM</div>
-            </div>
-            <div class="a-arrow" aria-hidden="true"></div>
-            <div class="a-node">
-              <div class="a-title">Symphonia</div>
-              <div class="a-sub mono">Opus / MP3</div>
-            </div>
-            <div class="a-arrow" aria-hidden="true"></div>
-            <div class="a-node">
-              <div class="a-title">10-полосный EQ</div>
-              <div class="a-sub mono">biquad</div>
-            </div>
-            <div class="a-arrow" aria-hidden="true"></div>
-            <div class="a-node is-accent">
-              <div class="a-title">cpal output</div>
-              <div class="a-sub mono accent-txt">0 аллокаций</div>
+              <div class="metric-label">Аудиопоток cpal без блокировок</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 6. Storage -->
+      <!-- 6. Privacy -->
       <section class="band band-alt">
         <div class="container split-privacy">
           <div class="reveal">
-            <h2>Хранение токена и кэша</h2>
+            <h2>Личные данные и кэш</h2>
             <p class="body-text">
-              <code>oauth_token</code> не пишется в SQLite, конфиг или логи ошибок в
-              <code>%LOCALAPPDATA%\RustCloud\logs\rustcloud.log</code>. Треки попадают на диск
-              только после нажатия кнопки загрузки для офлайна.
+              Данные входа хранятся в системном хранилище Windows, а не в текстовых файлах. Треки
+              сохраняются на диск только когда вы сами включаете загрузку для офлайна.
             </p>
           </div>
           <div class="storage-list reveal reveal-delay-1">
             <div class="storage-row">
-              <span class="mono accent-txt">OS Keyring</span>
-              <span><code>oauth_token</code> лежит в Windows Credential Manager через крейт <code>keyring</code>.</span>
+              <span class="accent-txt">Вход</span>
+              <span>Хранится в диспетчере учётных данных Windows.</span>
             </div>
             <div class="storage-row">
-              <span class="mono accent-txt">SQLite WAL</span>
-              <span>Локальные плейлисты, лайки, история прослушиваний и кэш LRC (плюс кэш ролей на 24 часа).</span>
+              <span class="accent-txt">Медиатека</span>
+              <span>Локальные плейлисты, лайки, история и тексты лежат на вашем ПК.</span>
             </div>
             <div class="storage-row">
-              <span class="mono accent-txt">RAM 64 МБ</span>
-              <span>Кольцевой буфер для стриминга без постоянной перезаписи на SSD.</span>
+              <span class="accent-txt">Стриминг</span>
+              <span>Музыка буферизуется в оперативной памяти (64 МБ), чтобы беречь ресурс SSD.</span>
             </div>
           </div>
         </div>
@@ -760,24 +594,23 @@
           <div class="repos-grid reveal reveal-delay-1">
             <a class="repo-featured" href="https://github.com/rustcloud-app/RustCloud">
               <div class="repo-head">
-                <span class="repo-name">rustcloud-app/RustCloud</span>
+                <span class="repo-name">RustCloud</span>
                 <svg class="ext-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
                   <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
                 </svg>
               </div>
               <p class="body-text">
-                Windows-клиент на Rust 1.99.1 и Rune: HLS-стриминг, cpal, 10-полосный EQ,
-                интеграция с SMTC и глобальными клавишами, OTA-обновления с проверкой SHA-256 и
-                редактор LRC.
+                Основной клиент для Windows с эквалайзером, системными медиа-клавишами,
+                автообновлением и редактором текстов песен.
               </p>
-              <div class="repo-meta mono">Rust 1.99.1 &middot; Rune GPU &middot; v0.1.2 &middot; MIT</div>
+              <div class="repo-meta mono">v0.1.2 &middot; Windows x64 &middot; MIT</div>
             </a>
 
             <div class="repo-stack">
               <a class="repo-row" href="https://github.com/rustcloud-app/lyrics">
                 <div>
-                  <div class="repo-name-sm">rustcloud-app/lyrics</div>
-                  <div class="repo-desc">Файлы <code>tracks/{track_id}.lrc</code>, валидатор CI и <code>index.json</code>.</div>
+                  <div class="repo-name-sm">База текстов (lyrics)</div>
+                  <div class="repo-desc">Открытая коллекция синхронизированных текстов песен, которую может пополнять любой.</div>
                 </div>
                 <svg class="ext-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
                   <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
@@ -785,8 +618,8 @@
               </a>
               <a class="repo-row" href="https://github.com/rustcloud-app/roles">
                 <div>
-                  <div class="repo-name-sm">rustcloud-app/roles</div>
-                  <div class="repo-desc">Файл <code>roles.json</code> со значками <code>founder</code>, <code>supporter</code> и <code>contributor</code>.</div>
+                  <div class="repo-name-sm">Роли и благодарности (roles)</div>
+                  <div class="repo-desc">Список участников и тех, кто поддержал разработку.</div>
                 </div>
                 <svg class="ext-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
                   <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
@@ -794,8 +627,8 @@
               </a>
               <a class="repo-row" href="https://github.com/rustcloud-app/site">
                 <div>
-                  <div class="repo-name-sm">rustcloud-app/site</div>
-                  <div class="repo-desc">Статический сайт на HTML/CSS/JS и GitHub Pages workflow.</div>
+                  <div class="repo-name-sm">Сайт (site)</div>
+                  <div class="repo-desc">Исходники этой страницы.</div>
                 </div>
                 <svg class="ext-icon" viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
                   <path d="M6.5 3.5h-2.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1V9.5M9.5 2.5h4v4M13.5 2.5l-5.5 5.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none" />
@@ -806,7 +639,7 @@
         </div>
       </section>
 
-      <!-- 8. Supporters -->
+      <!-- 8. Support -->
       <section class="band band-alt" id="support">
         <div class="container">
           <div class="support-card reveal">
@@ -815,10 +648,10 @@
               <path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="#F59E0B" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none" />
             </svg>
             <div class="support-copy">
-              <h3>Значок supporter</h3>
+              <h3>Поддержать проект</h3>
               <p>
-                Выдаётся в <code>roles.json</code> за перевод от 500 &#8381; в CloudTips. Укажите
-                числовой SoundCloud ID в комментарии к переводу; список обновляется вручную.
+                При переводе от 500 &#8381; в CloudTips в профиле появится значок supporter. Укажите
+                свой SoundCloud ID в комментарии к переводу.
               </p>
             </div>
             <a class="btn btn-primary" href="https://pay.cloudtips.ru/p/0f9e310f">
@@ -835,13 +668,13 @@
         <div class="footer-links">
           <a href="https://github.com/rustcloud-app">GitHub</a>
           <a href="https://github.com/rustcloud-app/RustCloud/releases/latest">Релизы</a>
-          <a href="https://github.com/rustcloud-app/lyrics">База LRC</a>
+          <a href="https://github.com/rustcloud-app/lyrics">Тексты</a>
           <a href="https://github.com/rustcloud-app/roles">Роли</a>
-          <a href="https://github.com/rustcloud-app/RustCloud/issues/new?template=bug_report.yml">Баг-репорт</a>
+          <a href="https://github.com/rustcloud-app/RustCloud/issues/new?template=bug_report.yml">Сообщить о баге</a>
         </div>
       </div>
     </footer>
 
-    <script src="./app.js?v=7" defer></script>
+    <script src="./app.js?v=10" defer></script>
   </body>
 </html>
