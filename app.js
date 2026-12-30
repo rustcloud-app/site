@@ -625,6 +625,53 @@
     requestAnimationFrame(tick);
   }
 
+  // Auto-load latest release version & zip size from GitHub Releases API
+  (function loadLatestRelease() {
+    const CACHE_KEY = "rc_latest_release_v1";
+    const apply = (rel) => {
+      if (!rel || !rel.tag) return;
+      document.querySelectorAll("[data-rc-version]").forEach((el) => {
+        el.textContent = rel.tag;
+      });
+      if (rel.sizeMb) {
+        document.querySelectorAll("[data-rc-size]").forEach((el) => {
+          el.textContent = rel.sizeMb;
+        });
+      }
+      if (rel.zipUrl) {
+        document.querySelectorAll("[data-rc-download]").forEach((el) => {
+          el.href = rel.zipUrl;
+        });
+      }
+    };
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.ts < 5 * 60 * 1000) {
+        apply(cached);
+        return;
+      }
+    } catch {}
+    fetch("https://api.github.com/repos/rustcloud-app/RustCloud/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.tag_name) return;
+        const zip = Array.isArray(data.assets)
+          ? data.assets.find((a) => typeof a.name === "string" && a.name.endsWith(".zip"))
+          : null;
+        const rel = {
+          tag: data.tag_name.startsWith("v") ? data.tag_name : `v${data.tag_name}`,
+          sizeMb: zip && zip.size ? String(Math.round(zip.size / (1024 * 1024))) : "",
+          zipUrl: (zip && zip.browser_download_url) || data.html_url || "",
+          ts: Date.now(),
+        };
+        apply(rel);
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(rel)); } catch {}
+      })
+      .catch(() => {});
+  })();
+
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onResize, { passive: true });
   fitDesktopWindow();
