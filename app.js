@@ -39,12 +39,12 @@
   }
 
   // Static Home screen preview data (COMPLETELY decoupled from #dock & #tour)
-  const WAVE_MOODS = ["Моя волна", "Энергия", "Фокус", "Ночь", "Чилл", "Тренировка", "Открытия"];
+  const WAVE_MOODS = ["My Wave", "Energy", "Focus", "Night", "Chill", "Workout", "Discovery"];
   const PLAYLISTS = [
-    { name: "Ночной кодинг", count: 42, color: "#8A3F5B" },
-    { name: "Архив брейкбита", count: 19, color: "#2B7A72" },
-    { name: "Ленты и даб", count: 27, color: "#9C5E26" },
-    { name: "Эмбиент-эскизы", count: 14, color: "#47568C" },
+    { name: "Late-night coding", count: 42, color: "#8A3F5B" },
+    { name: "Breakbeat archive", count: 19, color: "#2B7A72" },
+    { name: "Tapes and dub", count: 27, color: "#9C5E26" },
+    { name: "Ambient sketches", count: 14, color: "#47568C" },
   ];
   const QUICK_TRACKS = [
     { title: "Midnight Signal (Edit)", artist: "kaito.fm", dur: "04:18", color: "#9E3608" },
@@ -53,16 +53,16 @@
     { title: "Subway Telemetry", artist: "h0rizon", dur: "02:56", color: "#236358" },
   ];
   const MIXES = [
-    { tag: "Выбор дня", title: "Электронный микс 01", subtitle: "kaito.fm, soren, mono.dept", bg: "#181210", accent: "#FF5500" },
-    { tag: "Волна недели", title: "Брейкбит и гэридж", subtitle: "h0rizon, mira, nx_01", bg: "#0D1719", accent: "#4CC9B0" },
-    { tag: "Станция", title: "Ночной эмбиент", subtitle: "tidepool, kiln, dima.rs", bg: "#171411", accent: "#E2A856" },
-    { tag: "Похожее", title: "Радио Midnight Signal", subtitle: "По мотивам прошлой сессии", bg: "#1A1110", accent: "#FF6C24" },
+    { tag: "Daily pick", title: "Electronic mix 01", subtitle: "kaito.fm, soren, mono.dept", bg: "#181210", accent: "#FF5500" },
+    { tag: "Weekly wave", title: "Breakbeat and garage", subtitle: "h0rizon, mira, nx_01", bg: "#0D1719", accent: "#4CC9B0" },
+    { tag: "Station", title: "Night ambient", subtitle: "tidepool, kiln, dima.rs", bg: "#171411", accent: "#E2A856" },
+    { tag: "Related", title: "Midnight Signal radio", subtitle: "Based on your last session", bg: "#1A1110", accent: "#FF6C24" },
   ];
 
   const TOUR_COMMENTS = [
-    { ts: 0.19, av: "m", color: "#5B6EE1", author: "mira", time: "00:42", body: "Отличный момент, когда вступает припев." },
-    { ts: 0.45, av: "d", color: "#FD5100", author: "dima.rs", time: "01:38", body: "Чистый гитарный микс без лишней компрессии." },
-    { ts: 0.74, av: "n", color: "#2D8A7E", author: "nx_01", time: "02:41", body: "Хорошо звучит в открытых наушниках." },
+    { ts: 0.19, av: "m", color: "#5B6EE1", author: "mira", time: "00:42", body: "Clean transition right when the chorus hits." },
+    { ts: 0.45, av: "d", color: "#FD5100", author: "dima.rs", time: "01:38", body: "Crisp guitar mix without heavy compression." },
+    { ts: 0.74, av: "n", color: "#2D8A7E", author: "nx_01", time: "02:41", body: "Holds up well on open-back headphones." },
   ];
 
   // Exact timestamped lyrics listened from Josh Woodward - Airplane Mode (CC BY 4.0)
@@ -365,9 +365,9 @@
     const sps = document.getElementById("stNpPlaySvg");
     if (sps) sps.outerHTML = (playing ? PAUSE_SVG : PLAY_SVG).replace("<svg ", `<svg id="stNpPlaySvg" `);
     const spt = document.getElementById("stNpPlayTxt");
-    if (spt) spt.textContent = playing ? "Пауза" : "Слушать";
+    if (spt) spt.textContent = playing ? "Pause" : "Play";
     const krb = document.getElementById("stKrAudioBtn");
-    if (krb) krb.textContent = playing ? "Пауза" : "Включить";
+    if (krb) krb.textContent = playing ? "Pause" : "Play";
   }
 
   function updateTour() {
